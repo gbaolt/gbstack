@@ -28,7 +28,8 @@ Present the proposed plan and wait for user approval before launching any thread
 | --- | --- | --- | --- | --- | --- |
 
 - Default each lead thread to this thread's current provider and model at `medium` effort; honor any user override per thread or globally.
-- Skip confirmation only when the user explicitly opts out (`just launch`, `don't ask`, `autonomous`).
+- **Auto-merge (OFF by default)**: explicitly ask whether to enable confidence-gated auto-merge for `high`-confidence PRs with clean reviews and green CI. Keep it off unless the user opts in.
+- Skip confirmation only when the user explicitly opts out (`just launch`, `don't ask`, `autonomous`) — auto-merge still stays off unless explicitly enabled.
 
 ### 3. Launch Wave 1
 
@@ -46,7 +47,9 @@ Lead threads wake this thread by calling `t3_thread_send` with a callback report
 1. Read the callback payload and call `t3_thread_read` if context, diffs, or blockers are unclear.
 2. Update the in-thread ledger (`t3_thread_read` is always ground truth).
 3. Act per the [Steering and escalation policy](#steering-and-escalation-policy):
-   - **Accept and advance**: when a Wave 1 PR reports `done` with `high` confidence and clean reviews, automatically launch any newly unblocked Wave 2+ threads **stacked** on the upstream Wave 1 branch (`workspaceStrategy` targeting that local branch, noting the stack in the Wave 2 PR body).
+   - **Accept and advance**: when a Wave 1 PR reports `done` with `high` confidence and clean reviews:
+     - If **auto-merge is enabled** and CI is green, merge the PR (following pstack's Shipping playbook) and launch newly unblocked Wave 2+ threads from updated `origin/<default>`.
+     - Otherwise (auto-merge off, or merge not yet ready), leave the PR open for human merge and launch newly unblocked Wave 2+ threads **stacked** on the upstream Wave 1 branch (`workspaceStrategy` targeting that local branch, noting the stack in the Wave 2 PR body).
    - **Steer**: send concrete corrective direction via `t3_thread_send`, incrementing that thread's steer count (cap: **2 steers per thread**).
    - **Escalate**: surface the verbatim thread `link`, blocker summary, and options to the user while other threads keep running.
 4. On manual user check-ins (`status`, `check in`), report the updated ledger via `t3_thread_read`. Steer (`t3_thread_send`) or settle (`t3_thread_organize`) finished threads on user request.
@@ -73,7 +76,7 @@ Run autonomously until done: make all reversible decisions yourself and pause on
 Execute each step following its pstack playbook:
 Triage -> Investigate -> Implement -> Verify -> Commit -> Push -> PR -> Review
 
-- Open a ready-for-review PR (never auto-merge). Override only if this task is local-only or research-only.
+- Open a ready-for-review PR (never auto-merge inside the lead thread — the orchestrator owns any auto-merge decision). Override only if this task is local-only or research-only.
 - **Review step**:
   1. Run `$thermos` (delegating both thermo-nuclear reviewers via T3 `delegate_task` using `pstack-models`).
   2. If this PR touches UI (components, pages, styles, layout, motion, interactions), also delegate `/ui-review` via T3 `delegate_task` scoped to the PR's changed UI surfaces and routes (follow `/ui-review`'s reviewer model rule: default `antigravity/gemini-4-neon` at `medium` effort; if unavailable, report `needs-decision` instead of switching models).
@@ -92,6 +95,6 @@ Call `t3_thread_send` to orchestrator thread `<orchestratorThreadId>` with:
 
 | Callback state | Orchestrator action |
 | --- | --- |
-| `done`, `high` confidence, clean reviews | Accept, update ledger, auto-launch newly unblocked Wave 2+ threads stacked on the upstream branch. |
+| `done`, `high` confidence, clean reviews | Accept, update ledger; if auto-merge is enabled and CI is green, merge and launch Wave 2+ from `origin/<default>`, otherwise auto-launch Wave 2+ stacked on the upstream branch. |
 | `medium` confidence or fixable verification / review gap (steers < 2) | Inspect with `t3_thread_read` if needed; steer autonomously via `t3_thread_send` with specific fixes. |
 | `low` confidence, `blocked`, `needs-decision`, or still unresolved after 2 steers | Escalate to the user with the verbatim thread `link`, concrete blockers, and options. Keep other threads running. |

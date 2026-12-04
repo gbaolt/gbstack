@@ -1,54 +1,68 @@
-# Orchestrate Skills
+# Orchestrate
 
-Agent skills for orchestrating parallel PR threads in T3 Code — standalone (zero pstack dependency) or backed by `/poteto-mode` — plus role-model setup and real-browser UI reviews.
+Plugin and skill bundle for T3 Code that dispatches parallel pull request threads across waves, configures role models, and runs browser UI reviews.
 
 ## Installation
 
-Install via [skills.sh](https://skills.sh/gbaolt/orchestrate):
+Install the full plugin in Claude Code, Codex, or Antigravity to get all skills, reviewer agents, and always-on writing rules.
+
+### Claude Code
+
+```bash
+claude plugin marketplace add gbaolt/orchestrate
+claude plugin install orchestrate@gbaolt
+```
+
+### Codex
+
+```bash
+codex plugin marketplace add https://github.com/gbaolt/orchestrate.git
+codex plugin add orchestrate@gbaolt
+```
+
+### Antigravity
+
+```bash
+agy plugin install https://github.com/gbaolt/orchestrate
+```
+
+If the `agy` CLI is not installed, clone this repository into `~/.gemini/config/plugins/orchestrate`.
+
+### Standalone skills
+
+Install only the skills without plugin agents or global rules via [skills.sh](https://skills.sh/gbaolt/orchestrate):
 
 ```bash
 npx skills add gbaolt/orchestrate
 ```
 
-Or install as a plugin (Claude Code, Codex, and Antigravity manifests are bundled in `.claude-plugin/`, `.codex-plugin/`, and `.antigravity-plugin/`):
-
-```bash
-# Claude Code
-/plugin marketplace add gbaolt/orchestrate
-/plugin install orchestrate@gbaolt
-
-# Antigravity
-agy plugin install https://github.com/gbaolt/orchestrate
-```
-
 ## Skills
 
-### User-invoked
-
-- **[orchestrate](./skills/orchestrate/SKILL.md)**: Self-contained, pstack-free lead-of-leads dispatcher for T3 Code. Slices work into disjoint Wave 1 and Wave 2+ PRs, spawns parallel lead threads in isolated git worktrees with per-step reference guides (`triage.md` through `review.md`), packaged dual-lens code review rubrics, a self-contained auto-merge safety gate (`merge.md`), autonomous `t3_thread_send` callbacks, steering (capped at 2 rounds), and automatic Wave 2+ branch stacking.
-- **[orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md)**: The pstack-backed variant of `/orchestrate`. Spawns parallel `/poteto-mode` lead threads using pstack playbooks, `$thermos`, and pstack's Shipping playbook.
-
-### Model-invoked
-
-- **[setup-orchestrate](./skills/setup-orchestrate/SKILL.md)**: Detects available T3 Code providers, models, and effort options via `orchestrator_capabilities` and writes `~/.agents/orchestrate.md` (or `<repo>/.agents/orchestrate.md`) for role-based model routing (`lead`, `frontend`, `backend`, `bug-fix`, `perf-issue`, `research`, `verifiers`, `code-review`, `ui-review`) and `auto-merge` defaults.
-- **[ui-review](./skills/ui-review/SKILL.md)**: Read-only visual and interaction UI reviewer combining `design-taste-frontend` (App Screen vs. Marketing Page + live-browser `inspect.mjs` / `lint.mjs`) and `emil-design-eng` (motion, transitions, tactile feedback, and `Before | After | Why` fixes). Defaults to `antigravity/gemini-4-neon` (`medium` effort) and asks the user before switching models if unavailable.
+| Skill | Invocation | What it does |
+| --- | --- | --- |
+| [orchestrate](./skills/orchestrate/SKILL.md) | User-invoked | Slices work into disjoint Wave 1 and Wave 2+ pull requests with no pstack dependency. Spawns parallel lead threads in isolated git worktrees, loads per-step guides (`triage.md` through `review.md`), runs packaged dual-lens code reviews, enforces a four-step auto-merge gate (`merge.md`), steers up to two rounds, and stacks Wave 2+ branches when Wave 1 stays open. |
+| [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked | Runs the pstack-backed variant of `/orchestrate`. Spawns parallel `/poteto-mode` lead threads that use pstack playbooks, `$thermos`, and the pstack Shipping playbook. |
+| [setup-orchestrate](./skills/setup-orchestrate/SKILL.md) | Model-invoked | Calls `orchestrator_capabilities` to detect available T3 Code providers, models, and effort levels. Writes `~/.agents/orchestrate.md` or `<repo>/.agents/orchestrate.md` with role models (`lead`, `frontend`, `backend`, `bug-fix`, `perf-issue`, `research`, `verifiers`, `code-review`, `ui-review`) and the `auto-merge` default. |
+| [ui-review](./skills/ui-review/SKILL.md) | Model-invoked | Runs a read-only visual and interaction UI review in a live browser using `design-taste-frontend` and `emil-design-eng`. Defaults to `antigravity/gemini-4-neon` at `medium` effort and asks the user before switching models if it is unavailable. |
 
 ## Plugin agents
 
-Available when installed as a Claude Code plugin:
+Plugin installs expose two read-only reviewer agents:
 
-- **[quality-reviewer](./agents/quality-reviewer.md)** (`orchestrate:quality-reviewer`): Read-only branch reviewer loading `review-correctness.md` and `review-quality.md` (combined or per-lens via `lens: correctness` / `lens: quality`) with `unslop.md` response style.
-- **[ui-reviewer](./agents/ui-reviewer.md)** (`orchestrate:ui-reviewer`): Read-only live-browser UI reviewer backed by `ui-review` and `unslop.md`.
+| Agent | File | Scope |
+| --- | --- | --- |
+| `orchestrate:quality-reviewer` | [agents/quality-reviewer.md](./agents/quality-reviewer.md) | Audits branch diffs against `review-correctness.md` and `review-quality.md`, either combined or per lens (`lens: correctness`, `lens: quality`), using `unslop.md` prose rules. |
+| `orchestrate:ui-reviewer` | [agents/ui-reviewer.md](./agents/ui-reviewer.md) | Runs the `ui-review` skill against desktop and mobile viewports and writes the verdict using `unslop.md` prose rules. |
 
 ## Plugin rules
 
-- **[rules/AGENTS.md](./rules/AGENTS.md)**: Always-on unslop writing rules applied to every chat turn when installed as a plugin.
+[rules/AGENTS.md](./rules/AGENTS.md) applies the unslop writing rules on every turn when installed as a plugin. Standalone skill installs load the same rules from [skills/orchestrate/references/unslop.md](./skills/orchestrate/references/unslop.md).
 
 ## Prerequisites
 
-- `/orchestrate` and `/setup-orchestrate` expect **T3 Code** orchestration and thread tools (`orchestrator_capabilities`, `t3_thread_list`, `t3_thread_launch` / `create_threads`, `t3_thread_read`, `t3_thread_send`, `t3_thread_organize`). No pstack plugin is required.
-- `/orchestrate-poteto` additionally requires the **pstack** plugin (`poteto-mode`, `thermos`).
-- `/ui-review` pairs with [`design-taste-frontend`](https://skills.sh) and [`emil-design-eng`](https://skills.sh) (when absent, `/orchestrate`'s `review.md` falls back cleanly to a standalone browser or static check).
+- `/orchestrate` and `/setup-orchestrate` require T3 Code orchestration and thread tools (`orchestrator_capabilities`, `t3_thread_list`, `t3_thread_launch` or `create_threads`, `t3_thread_read`, `t3_thread_send`, `t3_thread_organize`). They do not require pstack.
+- `/orchestrate-poteto` requires the pstack plugin (`poteto-mode` and `thermos`).
+- `/ui-review` uses `design-taste-frontend` and `emil-design-eng`. When those skills are absent, `review.md` falls back to a standalone browser or static check.
 
 ## License
 

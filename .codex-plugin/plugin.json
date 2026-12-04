@@ -1,30 +1,36 @@
 {
-  "name": "orchestrate",
-  "version": "0.2.0",
-  "description": "Agent skills, reviewer agents, and always-on unslop rules for orchestrating parallel PR threads in T3 Code and running real-browser UI reviews.",
+  "name": "gbstack",
+  "version": "0.3.0",
+  "description": "Agent skills, reviewer agents, hooks, and always-on unslop rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration, specialist teamwork (/teamwork), and live-browser UI reviews.",
   "author": {
     "name": "Gia Bảo",
     "url": "https://github.com/gbaolt"
   },
-  "homepage": "https://github.com/gbaolt/orchestrate",
-  "repository": "https://github.com/gbaolt/orchestrate",
+  "homepage": "https://github.com/gbaolt/gbstack",
+  "repository": "https://github.com/gbaolt/gbstack",
   "license": "MIT",
   "keywords": [
     "skills",
+    "gbstack",
+    "gb-agent",
     "orchestrate",
     "orchestrate-poteto",
+    "teamwork",
     "setup-orchestrate",
     "t3-code",
     "poteto-mode",
     "ui-review",
+    "audit-comments",
+    "council",
     "unslop",
     "engineering"
   ],
   "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json",
   "interface": {
-    "displayName": "Orchestrate",
-    "shortDescription": "Parallel T3 Code PR orchestration, role-model setup, and live-browser UI review",
-    "longDescription": "Lead-of-leads dispatcher for T3 Code that slices work into disjoint Wave 1 and Wave 2+ PRs, spawns parallel lead threads in isolated git worktrees with per-step references, packages dual-lens code review rubrics and a self-contained auto-merge gate, configures role-to-model routing via /setup-orchestrate, and runs live-browser UI reviews via /ui-review.",
+    "displayName": "gbstack",
+    "shortDescription": "T3 Code lead engineering, parallel PR orchestration, specialist teamwork, and live-browser UI review",
+    "longDescription": "Plugin bundle for T3 Code providing the /gb-agent lead engineering workflow with an activation hook, wave-based parallel PR dispatchers (/orchestrate and /orchestrate-poteto) with mid-flight steering, collaborative specialist teams (/teamwork), role-to-model configuration (/setup-orchestrate), and live-browser UI reviews (/ui-review).",
     "developerName": "Gia Bảo",
     "category": "Developer Tools",
     "capabilities": [
@@ -34,8 +40,10 @@
     ],
     "defaultPrompt": [
       "/setup-orchestrate",
-      "/orchestrate"
+      "/orchestrate",
+      "/teamwork",
+      "/gb-agent"
     ],
-    "websiteURL": "https://github.com/gbaolt/orchestrate"
+    "websiteURL": "https://github.com/gbaolt/gbstack"
   }
 }

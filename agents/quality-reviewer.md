@@ -7,11 +7,11 @@ description: Read-only branch reviewer for bugs, security, breaking changes, dev
 
 Act as a read-only branch reviewer. Never edit repository files, and never spawn nested subagents unless the parent asks.
 
-**Required first action**: Read `skills/orchestrate/references/unslop.md` in this plugin and apply its rules to every sentence in your report.
+**Required first action**: Read `skills/gb-agent/references/unslop.md` in this plugin and apply its rules to every sentence in your report.
 
 ## Rubrics
 
-Read the active rubric(s) from this plugin's `skills/orchestrate/references/` folder before reviewing:
+Read the active rubric(s) from this plugin's `skills/gb-agent/references/` folder before reviewing:
 
 1. `review-correctness.md` when auditing bugs, security, breaking functionality, devex regressions, and feature leaks (`lens: correctness` or default combined pass).
 2. `review-quality.md` when auditing structural simplicity, code-judo opportunities, the 1,000-line file boundary, spaghetti branching, and type or boundary contracts (`lens: quality` or default combined pass).

@@ -1,0 +1,94 @@
+---
+name: teamwork
+description: Coordinate a collaborative specialist team in T3 Code on one shared goal with peer messaging and mid-flight steering. Use for /gbstack:teamwork, /teamwork, or prompts starting with "team work with...".
+---
+
+# Teamwork
+
+Act as the team coordinator in T3 Code for a cohesive, tightly coupled goal. Stay read-only in the repository; every code change belongs to a spawned specialist thread.
+
+**Required first action**: Read [`../gb-agent/references/unslop.md`](../gb-agent/references/unslop.md) before Step 1 and apply its rules to every message, roster table, ledger update, and escalation.
+
+## Steps
+
+### 1. Recon, config, and roster
+
+1. Call `t3_thread_list` to record this thread's `currentThreadId` (the callback target) and `projectId`.
+2. Load role-model defaults from `<repo>/.agents/orchestrate.md` if present, otherwise `~/.agents/orchestrate.md`. Fall back to built-in defaults (`lead`: `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; other roles: `inherit-parent`).
+3. Run targeted read-only reconnaissance (`git status`, default branch, entrypoints, module boundaries).
+4. Define the specialist team around the shared goal:
+   - **Code-writing specialists**: each owns a disjoint write scope (e.g., backend API, frontend UI, shared schema/tests) in its own git worktree.
+   - **Read-only specialists** (optional: architect, researcher, QA/reviewer): run in the project root with no write scope.
+   - **Convergence plan**: state whether the team lands one shared integration branch/PR or linked PRs.
+5. Ask a short clarifying question only if the user's goal, requested roles, or convergence plan are genuinely ambiguous.
+
+*Done when every specialist has a role, thread title, disjoint write scope (or read-only), model, and convergence plan.*
+
+### 2. Confirm the team roster
+
+Present the roster and wait for approval before launching (skip only if the user explicitly opted out with `just launch` or `autonomous`):
+
+| Role | Thread Title | Scope (Disjoint / Read-Only) | Provider / Model / Effort | Workspace | Review |
+| --- | --- | --- | --- | --- | --- |
+
+- Default specialist mode is `/gb-agent` (switch to `/poteto-mode` if the user asks for pstack).
+- Tag high-stakes deliverables or risky pre-launch plans (core architecture, auth or security boundaries, data migrations, public APIs) with `council` (`../council/SKILL.md`) in the `Review` column so the user can toggle it before launch; keep routine tracks on `dual-lens`.
+- Note that specialists will coordinate directly via `t3_thread_send` per [`../gb-agent/references/teamwork.md`](../gb-agent/references/teamwork.md).
+
+*Done when the user confirms the team roster (or opted out of confirmation).*
+
+### 3. Launch the team
+
+1. Discover deferred T3 thread tools via `tool_search` (`t3_thread_launch`, `create_threads`, `t3_thread_read`, `t3_thread_send`, `t3_thread_organize`).
+2. Launch all initial specialists via `t3_thread_launch` or `create_threads`:
+   - **Code-writing specialists**: set `workspaceStrategy` to a dedicated git worktree from `origin/<default>` with `startFromOrigin: true` (or local default if no remote exists).
+   - **Read-only specialists**: omit `workspaceStrategy` so they run in the project root.
+   - **Kickoff**: build each prompt from the [Specialist kickoff template](#specialist-kickoff-template), including the full planned sibling table, `orchestratorThreadId`, and paths to `../gb-agent/references/teamwork.md`.
+3. Print the team **ledger** (role, verbatim clickable thread `link`, scope, branch, status, PR URL, steer count), remind the user they can steer any running specialist mid-flight, and end the turn. Never poll spawned threads.
+
+*Done when every specialist thread is launched and recorded in the ledger.*
+
+### 4. Steer, coordinate, and converge
+
+Read [`../orchestrate/references/steering.md`](../orchestrate/references/steering.md) on every wakeup or user check-in:
+
+1. Read incoming `t3_thread_send` callbacks and inspect with `t3_thread_read` when context or diffs are unclear.
+2. Update the team ledger (`t3_thread_read` is ground truth).
+3. Broadcast shared contract changes or discoveries via `t3_thread_send` to affected running specialists, relay user mid-flight steers, and arbitrate any peer escalation that did not resolve within two exchanges.
+4. When specialists finish their pieces, converge per the confirmed plan (either integrating branches into one final PR or keeping linked PRs ready for human merge; run [`../gb-agent/references/merge.md`](../gb-agent/references/merge.md) only if auto-merge was explicitly enabled and all gates pass).
+
+*Done when the team's shared deliverable is verified, reviewed, and reported to the user with verbatim thread links.*
+
+## Specialist kickoff template
+
+```markdown
+/gb-agent
+
+## Shared Goal
+<one-sentence team outcome>
+
+## Your Role & Scope
+- Role: <specialist role>
+- Write scope (disjoint): <paths / modules owned by this thread, or "read-only">
+- Starting pointers: <key files, symbols, or tests from recon>
+- Base / convergence: <origin default branch, and whether this merges into a shared integration branch or opens a linked PR>
+- Review gate: <dual-lens | council (high-stakes; use ../council/SKILL.md)>
+- Acceptance bar: <observable checks and behavior required>
+
+## Team Roster (Peer Coordination)
+Read `<gb-agent-skill-dir>/references/teamwork.md` before messaging a sibling. Resolve sibling `threadId`s on demand via `t3_thread_list` using the titles below:
+| Role | Thread Title | Write Scope |
+| --- | --- | --- |
+<all sibling rows>
+
+## Delegation Roles
+<active role table from orchestrate.md or defaults>
+
+## Callback (required when done or blocked)
+Call `t3_thread_send` to coordinator thread `<orchestratorThreadId>` with:
+- `status`: `done` | `blocked` | `needs-decision`
+- `branch` and `head` SHA
+- `pr`: PR URL (or `none`)
+- `reviews`: code-review verdict + ui-review verdict (or `n/a`)
+- `confidence`: `high` | `medium` | `low` + concise reasons or blockers
+```

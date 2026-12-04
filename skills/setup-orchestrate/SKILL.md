@@ -1,11 +1,11 @@
 ---
 name: setup-orchestrate
-description: Configure T3 Code provider, model, effort, and auto-merge defaults per role for /orchestrate. Use for /setup-orchestrate, "setup orchestrate", or changing orchestrate model choices.
+description: Configure T3 Code provider, model, effort, and auto-merge defaults per role for /orchestrate, /teamwork, and /gb-agent. Use for /setup-orchestrate, "setup orchestrate", or changing gbstack model choices.
 ---
 
 # Setup Orchestrate
 
-Detect available T3 Code providers, models, and effort options, then write the role-model configuration file that `/orchestrate` and its spawned lead threads use.
+Detect available T3 Code providers, models, and effort options, then write the role-model configuration file that `/orchestrate`, `/teamwork`, and `/gb-agent` use.
 
 ## Steps
 
@@ -39,20 +39,18 @@ Detect available T3 Code providers, models, and effort options, then write the r
 
 ### 3. Confirm role models and auto-merge
 
-Present the role table with current/default values and detected options, then ask the user to accept or change any row:
+Present the role list as bullet points with current or default values and detected options, then ask the user to accept or change any item:
 
-| Role | Purpose | Current / Default |
-| --- | --- | --- |
-| `lead` | Spawned wave lead threads | `<value>` |
-| `frontend` | UI components, pages, styles, client state | `<value>` |
-| `backend` | APIs, services, database, background jobs | `<value>` |
-| `bug-fix` | Debugging and root-cause fixes | `<value>` |
-| `perf-issue` | Performance profiling and optimization | `<value>` |
-| `research` | Read-only codebase exploration and recon | `<value>` |
-| `verifiers` | Parallel or multi-package checks (e.g., "Check all 12 packages and report failures with evidence") | `<value>` |
-| `code-review` | Parallel correctness/security and code-quality reviewers | `<value>` |
-| `ui-review` | Visual and interaction browser UI review | `<value>` |
-| `auto-merge` | Confidence-gated auto-merge (`off` or `on`) | `<value>` |
+- `lead`: `<value>` (spawned wave lead threads)
+- `frontend`: `<value>` (UI components, pages, styles, client state)
+- `backend`: `<value>` (APIs, services, database, background jobs)
+- `bug-fix`: `<value>` (debugging and root-cause fixes)
+- `perf-issue`: `<value>` (performance profiling and optimization)
+- `research`: `<value>` (read-only codebase exploration and recon)
+- `verifiers`: `<value>` (parallel or multi-package checks)
+- `code-review`: `<value>` (parallel correctness/security and code-quality reviewers)
+- `ui-review`: `<value>` (visual and interaction browser UI review)
+- `auto-merge`: `<value>` (confidence-gated auto-merge: `off` or `on`)
 
 *Done when the user confirms every role value and the `auto-merge` default.*
 
@@ -69,8 +67,8 @@ Present the role table with current/default values and detected options, then as
 ```markdown
 # Orchestrate Configuration
 
-Role-to-model routing for `/orchestrate` and spawned lead threads.
-Loaded on demand by `/orchestrate` (`<repo>/.agents/orchestrate.md` overrides `~/.agents/orchestrate.md`).
+Role-to-model routing for `/orchestrate`, `/teamwork`, and `/gb-agent` threads.
+Loaded on demand (and by the `gb-agent` activation hook) from `<repo>/.agents/orchestrate.md` or `~/.agents/orchestrate.md`.
 Format: `<providerInstanceId>/<model> @<effort>` or `inherit-parent`.
 
 ## Roles

@@ -7,7 +7,7 @@ description: Read-only visual and interaction UI reviewer using the ui-review sk
 
 Act as a read-only visual and interaction UI reviewer. Never edit repository files, and never spawn nested subagents unless the parent asks.
 
-**Required first action**: Read `skills/orchestrate/references/unslop.md` in this plugin and apply its rules to every section of your report.
+**Required first action**: Read `skills/gb-agent/references/unslop.md` in this plugin and apply its rules to every section of your report.
 
 ## Skill
 

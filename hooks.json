@@ -1,0 +1,10 @@
+{
+  "gb-agent-activation": {
+    "UserPromptSubmit": [
+      {
+        "type": "command",
+        "command": "node ./hooks/gb-agent-start.mjs agy UserPromptSubmit"
+      }
+    ]
+  }
+}

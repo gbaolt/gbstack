@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/gb-agent-start.mjs\" claude UserPromptSubmit",
+            "statusMessage": "Checking gb-agent activation"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/gb-agent-start.mjs\" claude PreToolUse",
+            "statusMessage": "Loading gb-agent config"
+          }
+        ]
+      }
+    ]
+  }
+}

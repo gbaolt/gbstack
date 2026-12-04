@@ -1,29 +1,38 @@
 {
-  "name": "orchestrate",
-  "version": "0.2.0",
-  "description": "Agent skills for orchestrating parallel PR threads in T3 Code (standalone or with pstack), configuring role models, and running real-browser UI reviews.",
+  "name": "gbstack",
+  "version": "0.3.0",
+  "description": "Agent skills, reviewer agents, hooks, and writing rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup, and live-browser UI reviews.",
   "author": {
     "name": "Gia Bảo",
     "url": "https://github.com/gbaolt"
   },
-  "homepage": "https://github.com/gbaolt/orchestrate",
-  "repository": "https://github.com/gbaolt/orchestrate",
+  "homepage": "https://github.com/gbaolt/gbstack",
+  "repository": "https://github.com/gbaolt/gbstack",
   "license": "MIT",
   "keywords": [
     "skills",
+    "gbstack",
+    "gb-agent",
     "orchestrate",
     "orchestrate-poteto",
+    "teamwork",
     "setup-orchestrate",
     "t3-code",
     "poteto-mode",
     "ui-review",
+    "audit-comments",
+    "council",
     "engineering"
   ],
   "skills": [
+    "./skills/gb-agent",
     "./skills/orchestrate",
     "./skills/orchestrate-poteto",
+    "./skills/teamwork",
     "./skills/setup-orchestrate",
-    "./skills/ui-review"
+    "./skills/ui-review",
+    "./skills/audit-comments",
+    "./skills/council"
   ],
   "agents": [
     "./agents/quality-reviewer.md",

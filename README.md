@@ -30,11 +30,19 @@ If the `agy` CLI is not installed, clone this repository into `~/.gemini/config/
 
 ### Standalone skills
 
-Install only the skills without plugin agents or global rules via [skills.sh](https://skills.sh/gbaolt/orchestrate):
+Install only the skills without plugin agents or global rules from GitHub with the [Skills CLI](https://github.com/vercel-labs/skills):
 
 ```bash
 npx skills add gbaolt/orchestrate
 ```
+
+To install only the main skill:
+
+```bash
+npx skills add gbaolt/orchestrate --skill orchestrate
+```
+
+The GitHub install command works even when the bundle does not appear in skills.sh search. According to the [skills.sh FAQ](https://skills.sh/docs/faq), directory listings are populated from anonymous CLI installation telemetry. Plugin installs and `--list` discovery do not register skill installs; telemetry must be enabled for an installation to contribute to the listing.
 
 ## Skills
 

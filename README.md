@@ -46,14 +46,14 @@ npx skills add gbaolt/gbstack --skill orchestrate --skill gb-agent
 
 | Skill | Invocation | What it does |
 | --- | --- | --- |
-| [gb-agent](./skills/gb-agent/SKILL.md) | Model-invoked | Autonomous lead engineering workflow covering `principles.md`, `unslop.md`, `triage.md` through `review.md`, `merge.md`, and `teamwork.md`. Runs in solo threads or inside `/orchestrate` and `/teamwork` leads. |
-| [orchestrate](./skills/orchestrate/SKILL.md) | User-invoked | Slices work into disjoint Wave 1 and Wave 2+ pull requests with no pstack dependency. Spawns parallel `/gb-agent` lead threads in isolated git worktrees, supports peer sibling messaging, mid-flight steering (`steering.md`), high-stakes `council` reviews, auto-merge (`merge.md`), and stacked Wave 2+ branches. |
-| [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked | Runs the pstack-backed variant of `/orchestrate`. Spawns parallel `/poteto-mode` lead threads with pstack playbooks, `$thermos`, peer sibling messaging (`teamwork.md`), and mid-flight steering (`steering.md`). |
-| [teamwork](./skills/teamwork/SKILL.md) | Model-invoked | Triggered by `/gbstack:teamwork`, `/teamwork`, or `"team work with..."`. Forms a roster of specialist threads on one shared goal with isolated worktrees per code writer, direct peer `t3_thread_send` messaging, high-stakes `council` reviews, and mid-flight steering. |
-| [setup-orchestrate](./skills/setup-orchestrate/SKILL.md) | Model-invoked | Calls `orchestrator_capabilities` to detect available T3 Code providers, models, and effort levels. Writes `~/.agents/orchestrate.md` or `<repo>/.agents/orchestrate.md` with role models and the `auto-merge` default. |
-| [ui-review](./skills/ui-review/SKILL.md) | Model-invoked | Runs a read-only visual and interaction UI review in a live browser using `design-taste-frontend` and `emil-design-eng`. Defaults to `antigravity/gemini-4-neon` at `medium` effort and asks the user before switching models if it is unavailable. |
-| [audit-comments](./skills/audit-comments/SKILL.md) | Model-invoked | Audits code comments across a repository or scope. Deletes tautologies and stale comments, files issues for workarounds, records decisions in ADRs, and enforces a lint baseline. |
-| [council](./skills/council/SKILL.md) | Model-invoked | Runs three flagship models across three providers in parallel for multi-model review, scoring, and tie-breaking. Copied from [tstack](https://github.com/t3dotgg/tstack). |
+| [gb-agent](./skills/gb-agent/SKILL.md) | Model-invoked | Runs a task end to end as the lead engineer, from triage to merged PR. |
+| [orchestrate](./skills/orchestrate/SKILL.md) | User-invoked | Splits a large task into parallel PRs, each built by its own agent in a separate worktree. |
+| [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`. |
+| [teamwork](./skills/teamwork/SKILL.md) | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other. |
+| [setup-orchestrate](./skills/setup-orchestrate/SKILL.md) | Model-invoked | Picks which model and effort each role uses and saves the choice to `.agents/orchestrate.md`. |
+| [ui-review](./skills/ui-review/SKILL.md) | Model-invoked | Reviews a UI in a live browser for layout, contrast, focus order, and motion. |
+| [audit-comments](./skills/audit-comments/SKILL.md) | Model-invoked | Finds stale or redundant code comments and removes or replaces them. |
+| [council](./skills/council/SKILL.md) | Model-invoked | Asks several models from different providers the same question and loops until they share an agreement. |
 
 ## Plugin hooks
 
@@ -74,11 +74,10 @@ Plugin installs expose two read-only reviewer agents:
 
 ## Prerequisites
 
-- `/orchestrate`, `/teamwork`, and `/setup-orchestrate` require T3 Code orchestration and thread tools (`orchestrator_capabilities`, `t3_thread_list`, `t3_thread_launch` or `create_threads`, `t3_thread_read`, `t3_thread_send`, `t3_thread_organize`). They do not require pstack.
+- gbstack requires T3 Code to run `/orchestrate` and `/orchestrate-poteto`.
 - `/orchestrate-poteto` requires the pstack plugin (`poteto-mode` and `thermos`).
 - `/ui-review` uses `design-taste-frontend` and `emil-design-eng`. When those skills are absent, `review.md` falls back to a standalone browser or static check.
-- The `/gb-agent` activation hook requires `node` on `PATH`.
 
 ## License
 
-MIT
+Licensed under the [MIT license](./LICENSE).

@@ -1,7 +1,7 @@
 {
   "name": "orchestrate",
-  "version": "0.1.0",
-  "description": "Agent skills for orchestrating parallel poteto-mode PR threads in T3 Code and running real-browser UI reviews.",
+  "version": "0.2.0",
+  "description": "Agent skills for orchestrating parallel PR threads in T3 Code (standalone or with pstack), configuring role models, and running real-browser UI reviews.",
   "author": {
     "name": "Gia Bảo",
     "url": "https://github.com/gbaolt"
@@ -12,6 +12,8 @@
   "keywords": [
     "skills",
     "orchestrate",
+    "orchestrate-poteto",
+    "setup-orchestrate",
     "t3-code",
     "poteto-mode",
     "ui-review",
@@ -19,6 +21,12 @@
   ],
   "skills": [
     "./skills/orchestrate",
+    "./skills/orchestrate-poteto",
+    "./skills/setup-orchestrate",
     "./skills/ui-review"
+  ],
+  "agents": [
+    "./agents/quality-reviewer.md",
+    "./agents/ui-reviewer.md"
   ]
 }

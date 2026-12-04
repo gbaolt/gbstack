@@ -1,0 +1,41 @@
+{
+  "name": "orchestrate",
+  "version": "0.2.0",
+  "description": "Agent skills, reviewer agents, and always-on unslop rules for orchestrating parallel PR threads in T3 Code and running real-browser UI reviews.",
+  "author": {
+    "name": "Gia Bảo",
+    "url": "https://github.com/gbaolt"
+  },
+  "homepage": "https://github.com/gbaolt/orchestrate",
+  "repository": "https://github.com/gbaolt/orchestrate",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "orchestrate",
+    "orchestrate-poteto",
+    "setup-orchestrate",
+    "t3-code",
+    "poteto-mode",
+    "ui-review",
+    "unslop",
+    "engineering"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Orchestrate",
+    "shortDescription": "Parallel T3 Code PR orchestration, role-model setup, and live-browser UI review",
+    "longDescription": "Lead-of-leads dispatcher for T3 Code that slices work into disjoint Wave 1 and Wave 2+ PRs, spawns parallel lead threads in isolated git worktrees with per-step references, packages dual-lens code review rubrics and a self-contained auto-merge gate, configures role-to-model routing via /setup-orchestrate, and runs live-browser UI reviews via /ui-review.",
+    "developerName": "Gia Bảo",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "/setup-orchestrate",
+      "/orchestrate"
+    ],
+    "websiteURL": "https://github.com/gbaolt/orchestrate"
+  }
+}

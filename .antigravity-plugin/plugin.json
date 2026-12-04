@@ -1,0 +1,11 @@
+{
+  "name": "orchestrate",
+  "version": "0.2.0",
+  "description": "Agent skills, reviewer agents, and always-on unslop rules for orchestrating parallel PR threads in T3 Code and running real-browser UI reviews.",
+  "author": {
+    "name": "Gia Bảo",
+    "url": "https://github.com/gbaolt"
+  },
+  "homepage": "https://github.com/gbaolt/orchestrate",
+  "repository": "https://github.com/gbaolt/orchestrate"
+}

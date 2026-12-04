@@ -4,16 +4,18 @@
     "name": "Gia Bảo",
     "url": "https://github.com/gbaolt"
   },
-  "description": "Agent skills for orchestrating parallel poteto-mode PR threads in T3 Code and running real-browser UI reviews.",
+  "description": "Agent skills for orchestrating parallel PR threads in T3 Code (standalone or with pstack), configuring role models, and running real-browser UI reviews.",
   "plugins": [
     {
       "name": "orchestrate",
       "source": "./",
-      "description": "Lead-of-leads T3 Code thread orchestration (/orchestrate) and live-browser UI review (/ui-review).",
+      "description": "Lead-of-leads T3 Code thread orchestration (/orchestrate, /orchestrate-poteto), role-model setup (/setup-orchestrate), and live-browser UI review (/ui-review).",
       "category": "engineering",
       "keywords": [
         "skills",
         "orchestrate",
+        "orchestrate-poteto",
+        "setup-orchestrate",
         "t3-code",
         "poteto-mode",
         "ui-review"

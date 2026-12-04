@@ -12,7 +12,7 @@ Act as a lead-of-leads dispatcher in T3 Code. Stay read-only in the repository; 
 
 ### 1. Recon and slice
 
-1. Call `t3_thread_list` to record this thread's `currentThreadId` (the callback target), `projectId`, and current `providerInstanceId` and `model`.
+1. Call `t3_thread_list` to record this thread's `currentThreadId` (the callback target) and `projectId`.
 2. Run targeted read-only reconnaissance: check `git status`, default branch, entrypoints, and module boundaries.
 3. Slice the request into **disjoint** PRs with non-overlapping write scopes:
    - **Wave 1**: independent PRs that can run in parallel immediately.
@@ -27,9 +27,9 @@ Present the proposed plan and wait for user approval before launching any thread
 | Wave | PR / Task | Disjoint Scope | Provider / Model / Effort | Workspace Base | Depends On |
 | --- | --- | --- | --- | --- | --- |
 
-- Default each lead thread to this thread's current provider and model at `medium` effort; honor any user override per thread or globally.
+- **Lead model and effort**: ask the user which model and reasoning effort the lead threads run on, defaulting to Claude Opus 5.5 (`claude-opus-5-5`) at `medium`. Apply the answer to every lead, except threads the user overrides individually in the table.
 - **Auto-merge (OFF by default)**: explicitly ask whether to enable confidence-gated auto-merge for `high`-confidence PRs with clean reviews and green CI. Keep it off unless the user opts in.
-- Skip confirmation only when the user explicitly opts out (`just launch`, `don't ask`, `autonomous`) — auto-merge still stays off unless explicitly enabled.
+- Skip confirmation only when the user explicitly opts out (`just launch`, `don't ask`, `autonomous`). Leads then run on the default model and effort (or the one the user named), and auto-merge stays off unless explicitly enabled.
 
 ### 3. Launch Wave 1
 

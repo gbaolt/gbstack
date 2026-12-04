@@ -1,6 +1,6 @@
 # gbstack
 
-Plugin and skill bundle for T3 Code. It ships the `/gb-agent` lead workflow, parallel PR wave orchestration, collaborative specialist teams, multi-model `council` reviews, comment audits, role-model setup, and live-browser UI reviews.
+**gbstack** is a plugin and skill bundle for T3 Code. Its skills run a coding task from triage to a reviewed PR, split a large task into parallel PRs, and put several agents on one shared goal. Other skills collect reviews from models by three providers, review a UI in a live browser, clean up code comments, and set the model each role uses.
 
 ## Installation
 
@@ -42,41 +42,97 @@ To install `/orchestrate` standalone, include `gb-agent` so the shared lead, mer
 npx skills add gbaolt/gbstack --skill orchestrate --skill gb-agent
 ```
 
+## Getting started
+
+gbstack runs in T3 Code. `/orchestrate`, `/orchestrate-poteto`, `/teamwork`, and `council` start their agents with T3 Code's thread and delegate tools, so they DO NOT work in a plain Claude Code or Codex session.
+
+1. Install gbstack with one of the commands in [Installation](#installation).
+2. Run `/setup-orchestrate` in a T3 Code thread. It lists the providers and models that T3 Code can reach, asks which model and effort each role uses, and writes your choices to `~/.agents/orchestrate.md`. Pick the project scope instead to write `<repo>/.agents/orchestrate.md`, which overrides the user file in that repository.
+3. Give `/gb-agent` a small task to check the setup:
+
+   ```text
+   /gb-agent fix the failing test in src/parser.test.ts
+   ```
+
+   The lead triages, implements, verifies, commits, pushes, opens a PR, and reviews it. You see a PR link when it finishes.
+
+If you skip step 2, the skills use built-in defaults. Leads run on Claude Opus 5.5 at medium effort. The `bug-fix`, `perf-issue`, and `ui-review` roles run on `antigravity/gemini-4-neon` at medium effort. Every other role runs on the parent thread's model, and auto-merge stays off.
+
+Two skills need other plugins:
+
+- `/orchestrate-poteto` needs the pstack plugin for `poteto-mode` and `thermos`.
+- `/ui-review` uses the `design-taste-frontend` and `emil-design-eng` skills. Without them, it falls back to a standalone browser check or a static review.
+
+## Usage
+
+Pick the skill by the shape of the task. One task with one PR goes to `/gb-agent`. Several independent PRs go to `/orchestrate`. Parts that depend on each other go to `/teamwork`.
+
+### Run one task end to end
+
+```text
+/gb-agent add rate limiting to the /api/login route
+```
+
+The lead works in the current checkout. It stops to ask only before an irreversible action, such as a force-push to a shared branch, a deploy, or a data deletion.
+
+### Split a large task into parallel PRs
+
+```text
+/orchestrate migrate the settings pages from Redux to Zustand
+```
+
+The orchestrator does not edit files. It splits the task into PRs with separate write scopes, groups them into waves, and shows you a plan table. After you approve the plan, it starts one `/gb-agent` thread per PR, each in its own worktree, and starts each later wave when the PRs it depends on are done. With auto-merge off, the later PRs stack on the open branches they depend on. Add `just launch` to the prompt to skip the approval. Auto-merge stays off unless you turn it on in the plan or in `/setup-orchestrate`.
+
+`/orchestrate-poteto` works the same way, but each thread runs pstack's `/poteto-mode`.
+
+### Put a team on one shared goal
+
+```text
+/teamwork build the billing page with a backend endpoint and the UI that calls it
+```
+
+Use `/teamwork` when the parts cannot ship as independent PRs. Each specialist owns its own write scope, and the specialists message each other directly. Before launch, you approve a roster that lists each role, its model, and whether the team lands one PR or linked PRs.
+
+### Get reviews from three providers
+
+```text
+council review the auth changes on this branch
+```
+
+The word `council` starts three read-only delegates, one strong model from each of three providers. For a code review, each delegate scores the change out of 10. If the work ends in a PR, the results go in the PR description.
+
+### Review a UI in a browser
+
+```text
+/ui-review the /dashboard route
+```
+
+The reviewer opens the page in a real browser, captures desktop and mobile screenshots, and checks layout, contrast, focus order, and motion. It returns `PASS` or `BLOCK` with a fix for each finding and never edits files.
+
+### Clean up code comments
+
+```text
+/audit-comments src/server
+```
+
+The skill deletes redundant and stale comments, files issues for workarounds, and moves design rationale into ADRs. It then adds a lint rule that rejects new comments and writes a `delete-comment` skill for the project.
+
+### Change role models
+
+Run `/setup-orchestrate` again. It loads the current file and lets you change any role.
+
 ## Skills
 
-| Skill | Invocation | What it does |
-| --- | --- | --- |
-| [gb-agent](./skills/gb-agent/SKILL.md) | Model-invoked | Runs a task end to end as the lead engineer, from triage to merged PR. |
-| [orchestrate](./skills/orchestrate/SKILL.md) | User-invoked | Splits a large task into parallel PRs, each built by its own agent in a separate worktree. |
-| [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`. |
-| [teamwork](./skills/teamwork/SKILL.md) | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other. |
-| [setup-orchestrate](./skills/setup-orchestrate/SKILL.md) | Model-invoked | Picks which model and effort each role uses and saves the choice to `.agents/orchestrate.md`. |
-| [ui-review](./skills/ui-review/SKILL.md) | Model-invoked | Reviews a UI in a live browser for layout, contrast, focus order, and motion. |
-| [audit-comments](./skills/audit-comments/SKILL.md) | Model-invoked | Finds stale or redundant code comments and removes or replaces them. |
-| [council](./skills/council/SKILL.md) | Model-invoked | Asks several models from different providers the same question and loops until they share an agreement. |
-
-## Plugin hooks
-
-[hooks/gb-agent-start.mjs](./hooks/gb-agent-start.mjs) runs only when `/gb-agent` is invoked. It is wired through [hooks/hooks.json](./hooks/hooks.json) for Claude Code, [hooks/codex-hooks.json](./hooks/codex-hooks.json) for Codex, and [hooks.json](./hooks.json) for Antigravity. It stays silent on normal sessions so it does not conflict with `pstack`'s `SessionStart` hook. When triggered, it injects the active `<repo>/.agents/orchestrate.md` or `~/.agents/orchestrate.md` role-model config and pipeline guardrails.
-
-## Plugin agents
-
-Plugin installs expose two read-only reviewer agents:
-
-| Agent | File | Scope |
-| --- | --- | --- |
-| `gbstack:quality-reviewer` | [agents/quality-reviewer.md](./agents/quality-reviewer.md) | Audits branch diffs against `review-correctness.md` and `review-quality.md`, combined or per lens (`lens: correctness`, `lens: quality`), using `unslop.md` prose rules. |
-| `gbstack:ui-reviewer` | [agents/ui-reviewer.md](./agents/ui-reviewer.md) | Runs the `ui-review` skill against desktop and mobile viewports and writes the verdict using `unslop.md` prose rules. |
-
-## Plugin rules
-
-[rules/AGENTS.md](./rules/AGENTS.md) applies the unslop writing rules on every turn when installed as a plugin. Standalone skill installs load the same rules from [skills/gb-agent/references/unslop.md](./skills/gb-agent/references/unslop.md).
-
-## Prerequisites
-
-- gbstack requires T3 Code to run `/orchestrate` and `/orchestrate-poteto`.
-- `/orchestrate-poteto` requires the pstack plugin (`poteto-mode` and `thermos`).
-- `/ui-review` uses `design-taste-frontend` and `emil-design-eng`. When those skills are absent, `review.md` falls back to a standalone browser or static check.
+| Skill                                                      | Invocation    | What it does                                                                                            |
+| ---------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
+| [gb-agent](./skills/gb-agent/SKILL.md)                     | Model-invoked | Runs a task end to end as the lead engineer, from triage to merged PR.                                  |
+| [orchestrate](./skills/orchestrate/SKILL.md)               | User-invoked  | Splits a large task into parallel PRs, each built by its own agent in a separate worktree.              |
+| [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked  | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`.                                     |
+| [teamwork](./skills/teamwork/SKILL.md)                     | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other.                     |
+| [setup-orchestrate](./skills/setup-orchestrate/SKILL.md)   | Model-invoked | Picks which model and effort each role uses and saves the choice to `.agents/orchestrate.md`.           |
+| [ui-review](./skills/ui-review/SKILL.md)                   | Model-invoked | Reviews a UI in a live browser for layout, contrast, focus order, and motion.                           |
+| [audit-comments](./skills/audit-comments/SKILL.md)         | Model-invoked | Finds stale or redundant code comments and removes or replaces them.                                    |
+| [council](./skills/council/SKILL.md)                       | Model-invoked | Asks several models from different providers the same question and loops until they share an agreement. |
 
 ## License
 

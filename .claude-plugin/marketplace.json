@@ -9,7 +9,7 @@
     {
       "name": "gbstack",
       "source": "./",
-      "description": "T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup (/setup-orchestrate), and live-browser UI review (/ui-review).",
+      "description": "T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup (/setup-gbstack), and live-browser UI review (/ui-review).",
       "category": "engineering",
       "keywords": [
         "skills",
@@ -18,7 +18,7 @@
         "orchestrate",
         "orchestrate-poteto",
         "teamwork",
-        "setup-orchestrate",
+        "setup-gbstack",
         "t3-code",
         "poteto-mode",
         "ui-review",

@@ -1,6 +1,6 @@
 {
   "name": "gbstack",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Agent skills, reviewer agents, hooks, and always-on unslop rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration, specialist teamwork (/teamwork), and live-browser UI reviews.",
   "author": {
     "name": "Gia Bảo",
@@ -16,7 +16,7 @@
     "orchestrate",
     "orchestrate-poteto",
     "teamwork",
-    "setup-orchestrate",
+    "setup-gbstack",
     "t3-code",
     "poteto-mode",
     "ui-review",
@@ -30,7 +30,7 @@
   "interface": {
     "displayName": "gbstack",
     "shortDescription": "T3 Code lead engineering, parallel PR orchestration, specialist teamwork, and live-browser UI review",
-    "longDescription": "Plugin bundle for T3 Code providing the /gb-agent lead engineering workflow with an activation hook, wave-based parallel PR dispatchers (/orchestrate and /orchestrate-poteto) with mid-flight steering, collaborative specialist teams (/teamwork), role-to-model configuration (/setup-orchestrate), and live-browser UI reviews (/ui-review).",
+    "longDescription": "Plugin bundle for T3 Code providing the /gb-agent lead engineering workflow with an activation hook, wave-based parallel PR dispatchers (/orchestrate and /orchestrate-poteto) with mid-flight steering, collaborative specialist teams (/teamwork), role-to-model configuration (/setup-gbstack), and live-browser UI reviews (/ui-review).",
     "developerName": "Gia Bảo",
     "category": "Developer Tools",
     "capabilities": [
@@ -39,7 +39,7 @@
       "Write"
     ],
     "defaultPrompt": [
-      "/setup-orchestrate",
+      "/setup-gbstack",
       "/orchestrate",
       "/teamwork",
       "/gb-agent"

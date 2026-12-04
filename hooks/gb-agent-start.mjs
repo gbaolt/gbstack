@@ -103,7 +103,7 @@ function buildContext(config) {
   } else {
     lines.push(
       "",
-      "No orchestrate.md config found in repo or ~/.agents/. Using built-in defaults (bug-fix, perf-issue, ui-review: antigravity/gemini-4-neon @medium; other roles: inherit-parent). Run /setup-orchestrate to save defaults."
+      "No orchestrate.md config found in repo or ~/.agents/. Using built-in defaults (bug-fix, perf-issue, ui-review: antigravity/gemini-4-neon @medium; other roles: inherit-parent). Run /setup-gbstack to save defaults."
     );
   }
 

@@ -1,6 +1,6 @@
 {
   "name": "gbstack",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Agent skills, reviewer agents, hooks, and writing rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup, and live-browser UI reviews.",
   "author": {
     "name": "Gia Bảo",
@@ -16,7 +16,7 @@
     "orchestrate",
     "orchestrate-poteto",
     "teamwork",
-    "setup-orchestrate",
+    "setup-gbstack",
     "t3-code",
     "poteto-mode",
     "ui-review",
@@ -29,7 +29,7 @@
     "./skills/orchestrate",
     "./skills/orchestrate-poteto",
     "./skills/teamwork",
-    "./skills/setup-orchestrate",
+    "./skills/setup-gbstack",
     "./skills/ui-review",
     "./skills/audit-comments",
     "./skills/council"

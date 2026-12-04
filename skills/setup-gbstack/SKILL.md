@@ -1,9 +1,9 @@
 ---
-name: setup-orchestrate
-description: Configure T3 Code provider, model, effort, and auto-merge defaults per role for /orchestrate, /teamwork, and /gb-agent. Use for /setup-orchestrate, "setup orchestrate", or changing gbstack model choices.
+name: setup-gbstack
+description: Configure T3 Code provider, model, effort, and auto-merge defaults per role for /orchestrate, /teamwork, and /gb-agent. Use for /setup-gbstack, "setup gbstack", or changing gbstack model choices.
 ---
 
-# Setup Orchestrate
+# Setup gbstack
 
 Detect available T3 Code providers, models, and effort options, then write the role-model configuration file that `/orchestrate`, `/teamwork`, and `/gb-agent` use.
 

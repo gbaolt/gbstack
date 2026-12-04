@@ -47,7 +47,7 @@ npx skills add gbaolt/gbstack --skill orchestrate --skill gb-agent
 gbstack runs in T3 Code. `/orchestrate`, `/orchestrate-poteto`, `/teamwork`, and `council` start their agents with T3 Code's thread and delegate tools, so they DO NOT work in a plain Claude Code or Codex session.
 
 1. Install gbstack with one of the commands in [Installation](#installation).
-2. Run `/setup-orchestrate` in a T3 Code thread. It lists the providers and models that T3 Code can reach, asks which model and effort each role uses, and writes your choices to `~/.agents/orchestrate.md`. Pick the project scope instead to write `<repo>/.agents/orchestrate.md`, which overrides the user file in that repository.
+2. Run `/setup-gbstack` in a T3 Code thread. It lists the providers and models that T3 Code can reach, asks which model and effort each role uses, and writes your choices to `~/.agents/orchestrate.md`. Pick the project scope instead to write `<repo>/.agents/orchestrate.md`, which overrides the user file in that repository.
 3. Give `/gb-agent` a small task to check the setup:
 
    ```text
@@ -81,7 +81,7 @@ The lead works in the current checkout. It stops to ask only before an irreversi
 /orchestrate migrate the settings pages from Redux to Zustand
 ```
 
-The orchestrator does not edit files. It splits the task into PRs with separate write scopes, groups them into waves, and shows you a plan table. After you approve the plan, it starts one `/gb-agent` thread per PR, each in its own worktree, and starts each later wave when the PRs it depends on are done. With auto-merge off, the later PRs stack on the open branches they depend on. Add `just launch` to the prompt to skip the approval. Auto-merge stays off unless you turn it on in the plan or in `/setup-orchestrate`.
+The orchestrator does not edit files. It splits the task into PRs with separate write scopes, groups them into waves, and shows you a plan table. After you approve the plan, it starts one `/gb-agent` thread per PR, each in its own worktree, and starts each later wave when the PRs it depends on are done. With auto-merge off, the later PRs stack on the open branches they depend on. Add `just launch` to the prompt to skip the approval. Auto-merge stays off unless you turn it on in the plan or in `/setup-gbstack`.
 
 `/orchestrate-poteto` works the same way, but each thread runs pstack's `/poteto-mode`.
 
@@ -119,7 +119,7 @@ The skill deletes redundant and stale comments, files issues for workarounds, an
 
 ### Change role models
 
-Run `/setup-orchestrate` again. It loads the current file and lets you change any role.
+Run `/setup-gbstack` again. It loads the current file and lets you change any role.
 
 ## Skills
 
@@ -129,7 +129,7 @@ Run `/setup-orchestrate` again. It loads the current file and lets you change an
 | [orchestrate](./skills/orchestrate/SKILL.md)               | User-invoked  | Splits a large task into parallel PRs, each built by its own agent in a separate worktree.              |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked  | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`.                                     |
 | [teamwork](./skills/teamwork/SKILL.md)                     | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other.                     |
-| [setup-orchestrate](./skills/setup-orchestrate/SKILL.md)   | Model-invoked | Picks which model and effort each role uses and saves the choice to `.agents/orchestrate.md`.           |
+| [setup-gbstack](./skills/setup-gbstack/SKILL.md)           | Model-invoked | Picks which model and effort each role uses and saves the choice to `.agents/orchestrate.md`.           |
 | [ui-review](./skills/ui-review/SKILL.md)                   | Model-invoked | Reviews a UI in a live browser for layout, contrast, focus order, and motion.                           |
 | [audit-comments](./skills/audit-comments/SKILL.md)         | Model-invoked | Finds stale or redundant code comments and removes or replaces them.                                    |
 | [council](./skills/council/SKILL.md)                       | Model-invoked | Asks several models from different providers the same question and loops until they share an agreement. |

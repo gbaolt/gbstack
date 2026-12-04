@@ -15,7 +15,7 @@ Act as a lead-of-leads dispatcher in T3 Code. Stay read-only in the repository; 
 ### 1. Recon, config, and slice
 
 1. Call `t3_thread_list` to record this thread's `currentThreadId` (the callback target) and `projectId`.
-2. Load model and auto-merge defaults from `<repo>/.agents/orchestrate.md` if present, otherwise `~/.agents/orchestrate.md`. If neither exists, use built-in defaults (`lead`: `claudeAgent/claude-opus-5-5` at `medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon` at `medium`; other roles: `inherit-parent`; `auto-merge`: `off`) and note that `/setup-orchestrate` can save reusable defaults.
+2. Load model and auto-merge defaults from `<repo>/.agents/orchestrate.md` if present, otherwise `~/.agents/orchestrate.md`. If neither exists, use built-in defaults (`lead`: `claudeAgent/claude-opus-5-5` at `medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon` at `medium`; other roles: `inherit-parent`; `auto-merge`: `off`) and note that `/setup-gbstack` can save reusable defaults.
 3. Run targeted read-only reconnaissance: check `git status`, default branch, entrypoints, and module boundaries.
 4. Slice the request into **disjoint** PRs with non-overlapping write scopes:
    - **Wave 1**: independent PRs that can run in parallel immediately.

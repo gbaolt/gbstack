@@ -1,28 +1,57 @@
 ---
 name: setup-gbstack
-description: Configure T3 Code provider, model, effort, and auto-merge defaults per role for /orchestrate, /teamwork, and /gb-agent. Use for /setup-gbstack, "setup gbstack", or changing gbstack model choices.
+description: Configure T3 Code provider, model, effort, and auto-merge defaults per role for /orchestrate, /teamwork, and /gb-agent, and load the gbstack config and writing rules into the running harness's user-level CLAUDE.md, AGENTS.md, or GEMINI.md. Use for /setup-gbstack, "setup gbstack", changing gbstack model choices, or removing gbstack from instruction files.
 ---
 
 # Setup gbstack
 
-Detect available T3 Code providers, models, and effort options, then write the role-model configuration file that `/orchestrate`, `/teamwork`, and `/gb-agent` use.
+Detect available T3 Code providers, models, and effort options, then write `gbstack-agents.md`, the role-model config that `/orchestrate`, `/teamwork`, and `/gb-agent` use. Then load that config and the gbstack writing rules into the instruction file of the harness this skill runs in.
+
+Each harness keeps its own gbstack folder and its own role values. A run configures only the harness it runs in. To configure another harness, run `/setup-gbstack` there.
+
+If the user asks only to remove gbstack from instruction files, skip to [Remove injection](#remove-injection).
+
+## Paths
+
+The running harness is the `driverKind` of the `inheritedProviderInstanceId` that `orchestrator_capabilities` reports.
+
+| Harness | `driverKind` | Installed when this directory exists | gbstack folder | Instruction file |
+| --- | --- | --- | --- | --- |
+| Claude Code | `claudeAgent` | `~/.claude/` | `~/.claude/gbstack/` | `~/.claude/CLAUDE.md` |
+| Codex | `codex` | `$CODEX_HOME/`, or `~/.codex/` when `CODEX_HOME` is unset | `<codex dir>/gbstack/` | `<codex dir>/AGENTS.md` |
+| Antigravity | `antigravity` | `~/.gemini/` | `~/.gemini/gbstack/` | `~/.gemini/GEMINI.md` |
+
+Each gbstack folder holds `gbstack-agents.md`, the user config, and `unslop.md`, a copy of the writing rules from `../gb-agent/references/unslop.md` relative to this file.
+
+The project config is `<repo>/.agents/gbstack-agents.md`. Every harness shares it, and it overrides the user config inside that repository.
+
+The legacy config is `orchestrate.md` in `~/.agents/` or `<repo>/.agents/`.
 
 ## Steps
 
-### 1. Detect available models
+### 1. Detect the harness and available models
 
-1. Call `orchestrator_capabilities` to enumerate every available `providerInstanceId`, `model`, and valid reasoning/effort option key and values in this environment.
-2. Treat `inherit-parent` as always valid (meaning the role runs on the calling agent's own provider/model without overriding it).
-3. Never write a provider/model slug or effort level that was not confirmed by `orchestrator_capabilities`.
+1. Call `orchestrator_capabilities` to list every available `providerInstanceId`, `model`, and valid reasoning or effort option key and values in this environment.
+2. Find the running harness from the [Paths](#paths) table. If its `driverKind` is not in the table, stop and tell the user that this harness has no gbstack instruction file.
+3. Treat `inherit-parent` as always valid. It means the role runs on the calling agent's own provider and model.
+4. Never write a provider, model, or effort level that `orchestrator_capabilities` did not confirm.
 
-*Done when the available providers, models, and effort options are collected from `orchestrator_capabilities`.*
+*Done when the running harness and the available providers, models, and effort options are known.*
 
-### 2. Choose scope and load current config
+### 2. Migrate the legacy user config
 
-1. Ask whether to configure:
-   - **User config** (`~/.agents/orchestrate.md`) — applies across all repositories.
-   - **Project config** (`<repo>/.agents/orchestrate.md`) — overrides the user config inside the current repository only.
-2. If the chosen file already exists, read it and treat its values as the current selections. Otherwise start from the built-in defaults:
+Skip this step if `~/.agents/orchestrate.md` does not exist.
+
+1. Read the role values from `~/.agents/orchestrate.md`.
+2. For each installed harness whose gbstack folder has no `gbstack-agents.md`, write one from the [Config template](#config-template) with those values.
+3. Delete `~/.agents/orchestrate.md`.
+
+*Done when no `~/.agents/orchestrate.md` remains and every installed harness that had no config now has one.*
+
+### 3. Choose scope and load current config
+
+1. Ask whether to configure the user config of the running harness or the project config.
+2. Load the starting values from the first file that exists at the chosen scope. For user scope, use the running harness's `gbstack-agents.md`. For project scope, use `<repo>/.agents/gbstack-agents.md`, then `<repo>/.agents/orchestrate.md`. If no file exists, start from the built-in defaults:
    - `lead`: `claudeAgent/claude-opus-5-5 @medium`
    - `frontend`: `inherit-parent`
    - `backend`: `inherit-parent`
@@ -33,13 +62,13 @@ Detect available T3 Code providers, models, and effort options, then write the r
    - `code-review`: `inherit-parent`
    - `ui-review`: `antigravity/gemini-4-neon @medium`
    - `auto-merge`: `off`
-3. Flag any existing or default model slug that is not present in the detected `orchestrator_capabilities` catalog as needing a replacement choice.
+3. Flag any loaded or default model that is missing from the `orchestrator_capabilities` catalog as needing a replacement.
 
 *Done when the target config path and starting role values are resolved.*
 
-### 3. Confirm role models and auto-merge
+### 4. Confirm role models and auto-merge
 
-Present the role list as bullet points with current or default values and detected options, then ask the user to accept or change any item:
+Present the role list with current or default values and the detected options, then ask the user to accept or change any item:
 
 - `lead`: `<value>` (spawned wave lead threads)
 - `frontend`: `<value>` (UI components, pages, styles, client state)
@@ -48,27 +77,45 @@ Present the role list as bullet points with current or default values and detect
 - `perf-issue`: `<value>` (performance profiling and optimization)
 - `research`: `<value>` (read-only codebase exploration and recon)
 - `verifiers`: `<value>` (parallel or multi-package checks)
-- `code-review`: `<value>` (parallel correctness/security and code-quality reviewers)
+- `code-review`: `<value>` (parallel correctness, security, and code-quality reviewers)
 - `ui-review`: `<value>` (visual and interaction browser UI review)
-- `auto-merge`: `<value>` (confidence-gated auto-merge: `off` or `on`)
+- `auto-merge`: `<value>` (confidence-gated auto-merge, `off` or `on`)
 
 *Done when the user confirms every role value and the `auto-merge` default.*
 
-### 4. Validate and write config
+### 5. Validate and write config
 
-1. Verify every role value is either `inherit-parent` or a `<providerInstanceId>/<model>` (optionally followed by `@<effort>`) that exists in the `orchestrator_capabilities` output. If any choice is invalid or unavailable, stop and ask the user to pick an available model/effort.
-2. Overwrite the target file (`~/.agents/orchestrate.md` or `<repo>/.agents/orchestrate.md`) idempotently using the [Config template](#config-template).
-3. Report the written file path and active role summary to the user.
+1. Check that every role value is `inherit-parent` or a `<providerInstanceId>/<model>`, optionally followed by `@<effort>`, that exists in the `orchestrator_capabilities` output. If a choice is invalid or unavailable, stop and ask the user to pick an available model and effort.
+2. Overwrite `gbstack-agents.md` at the chosen scope with the [Config template](#config-template).
+3. For project scope, delete `<repo>/.agents/orchestrate.md` if it exists.
 
-*Done when the validated config file is written and confirmed.*
+*Done when the validated config file is written and no legacy file remains at that scope.*
+
+### 6. Load gbstack into the instruction file
+
+1. If the running harness's gbstack folder has no `gbstack-agents.md`, write it from the [Config template](#config-template) with the built-in defaults. A project-scope run can reach this case.
+2. Copy `../gb-agent/references/unslop.md` to the gbstack folder as `unslop.md`, replacing any older copy.
+3. Show the user the instruction file path and the exact block from [Instruction blocks](#instruction-blocks). Ask them to confirm. If they decline, skip the rest of this step.
+4. Create the instruction file if it is missing. If it already has a `<!-- gbstack:start -->` to `<!-- gbstack:end -->` block, replace that block. Otherwise append the block at the end. Leave every other line unchanged.
+5. Report the written config path, the active role summary, and whether you changed the instruction file.
+6. Tell the user to run `/setup-gbstack` in each other harness they use. Tell them to run it again after a gbstack update, so the `unslop.md` copy and the Codex block pick up the new rules.
+
+*Done when the running harness's instruction file holds exactly one current gbstack block, or the user declined it.*
+
+## Remove injection
+
+1. Find the running harness from the [Paths](#paths) table.
+2. If its instruction file has a `<!-- gbstack:start -->` to `<!-- gbstack:end -->` block, delete the block and both markers. Leave every other line unchanged.
+3. Leave the gbstack folder in place, because `/gb-agent`, `/orchestrate`, and `/teamwork` still read it when the block is missing.
+4. Report whether you changed the file, and tell the user to run this in each other harness they want cleaned.
 
 ## Config template
 
 ```markdown
-# Orchestrate Configuration
+# gbstack configuration
 
 Role-to-model routing for `/orchestrate`, `/teamwork`, and `/gb-agent` threads.
-Loaded on demand (and by the `gb-agent` activation hook) from `<repo>/.agents/orchestrate.md` or `~/.agents/orchestrate.md`.
+Written by `/setup-gbstack` to the harness's `gbstack/gbstack-agents.md` or to `<repo>/.agents/gbstack-agents.md`.
 Format: `<providerInstanceId>/<model> @<effort>` or `inherit-parent`.
 
 ## Roles
@@ -86,4 +133,46 @@ Format: `<providerInstanceId>/<model> @<effort>` or `inherit-parent`.
 ## Defaults
 
 - auto-merge: off
+```
+
+## Instruction blocks
+
+Claude Code imports a file with an `@` line, which must stay outside code fences. Relative paths resolve from `CLAUDE.md`. Write this block to `~/.claude/CLAUDE.md`:
+
+```markdown
+<!-- gbstack:start -->
+## gbstack
+
+@./gbstack/unslop.md
+@./gbstack/gbstack-agents.md
+
+If `<repo>/.agents/gbstack-agents.md` exists, its values override the gbstack configuration above.
+<!-- gbstack:end -->
+```
+
+Antigravity inlines a file only through a labeled `@[label](path)` include. Relative paths resolve from `GEMINI.md`. Write this block to `~/.gemini/GEMINI.md`:
+
+```markdown
+<!-- gbstack:start -->
+## gbstack
+
+@[gbstack writing rules](./gbstack/unslop.md)
+@[gbstack configuration](./gbstack/gbstack-agents.md)
+
+If `<repo>/.agents/gbstack-agents.md` exists, its values override the gbstack configuration above.
+<!-- gbstack:end -->
+```
+
+Codex has no import syntax in `AGENTS.md`, so its block holds the full text of both files. Re-running this skill refreshes the text. Write this block to `<codex dir>/AGENTS.md`:
+
+```markdown
+<!-- gbstack:start -->
+## gbstack
+
+<full text of <codex dir>/gbstack/unslop.md>
+
+<full text of <codex dir>/gbstack/gbstack-agents.md>
+
+If `<repo>/.agents/gbstack-agents.md` exists, its values override the gbstack configuration above.
+<!-- gbstack:end -->
 ```

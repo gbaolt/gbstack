@@ -14,7 +14,7 @@ Act as the team coordinator in T3 Code for a cohesive, tightly coupled goal. Sta
 ### 1. Recon, config, and roster
 
 1. Call `t3_thread_list` to record this thread's `currentThreadId` (the callback target) and `projectId`.
-2. Load role-model defaults from `<repo>/.agents/orchestrate.md` if present, otherwise `~/.agents/orchestrate.md`. Fall back to built-in defaults (`lead`: `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; other roles: `inherit-parent`).
+2. Load role-model defaults. Resolve role values from the first source that has them: `<repo>/.agents/gbstack-agents.md`, then the gbstack block in your instructions, then your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`). Fall back to built-in defaults (`lead`: `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; other roles: `inherit-parent`).
 3. Run targeted read-only reconnaissance (`git status`, default branch, entrypoints, module boundaries).
 4. Define the specialist team around the shared goal:
    - **Code-writing specialists**: each owns a disjoint write scope (e.g., backend API, frontend UI, shared schema/tests) in its own git worktree.
@@ -82,7 +82,7 @@ Read `<gb-agent-skill-dir>/references/teamwork.md` before messaging a sibling. R
 <all sibling rows>
 
 ## Delegation Roles
-<active role table from orchestrate.md or defaults>
+<active role table from gbstack-agents.md or defaults>
 
 ## Callback (required when done or blocked)
 Call `t3_thread_send` to coordinator thread `<orchestratorThreadId>` with:

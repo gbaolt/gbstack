@@ -13,7 +13,7 @@ Act as an autonomous lead engineer. Own the task from triage through verified de
 
 ### 1. Load config and boundaries
 
-1. Load role-model defaults from `<repo>/.agents/orchestrate.md` if present, otherwise `~/.agents/orchestrate.md` (if injected by the `gb-agent` hook or kickoff prompt, use those resolved values). Fall back to built-in defaults (`bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; other roles: `inherit-parent`).
+1. Resolve role values from the first source that has them: a role table in your kickoff prompt, then `<repo>/.agents/gbstack-agents.md`, then the gbstack block in your instructions, then your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`). Fall back to built-in defaults (`bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; other roles: `inherit-parent`).
 2. Confirm your write scope, workspace base, and acceptance bar from the prompt or repository state.
 3. Make all reversible engineering decisions autonomously. Pause (or report `needs-decision` when orchestrated) only for irreversible actions (force-push to shared branches, deploys, data deletion, external messages) or a genuine product ambiguity that blocks correctness.
 

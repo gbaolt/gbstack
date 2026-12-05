@@ -4,7 +4,7 @@
 
 ## Installation
 
-Install the full plugin in Claude Code, Codex, or Antigravity to get all skills, reviewer agents, the `/gb-agent` activation hook, and always-on writing rules.
+Install the full plugin in Claude Code, Codex, or Antigravity to get all skills, reviewer agents, and the `/gb-agent` activation hook.
 
 ### Claude Code
 
@@ -30,7 +30,7 @@ If the `agy` CLI is not installed, clone this repository into `~/.gemini/config/
 
 ### Standalone skills
 
-Install only the skills without plugin agents, hooks, or global rules:
+Install only the skills without plugin agents or hooks:
 
 ```bash
 npx skills add gbaolt/gbstack
@@ -47,7 +47,9 @@ npx skills add gbaolt/gbstack --skill orchestrate --skill gb-agent
 gbstack runs in T3 Code. `/orchestrate`, `/orchestrate-poteto`, `/teamwork`, and `council` start their agents with T3 Code's thread and delegate tools, so they DO NOT work in a plain Claude Code or Codex session.
 
 1. Install gbstack with one of the commands in [Installation](#installation).
-2. Run `/setup-gbstack` in a T3 Code thread. It lists the providers and models that T3 Code can reach, asks which model and effort each role uses, and writes your choices to `~/.agents/orchestrate.md`. Pick the project scope instead to write `<repo>/.agents/orchestrate.md`, which overrides the user file in that repository.
+2. Run `/setup-gbstack` in a T3 Code thread. It lists the providers and models that T3 Code can reach, asks which model and effort each role uses, and writes your choices to `gbstack/gbstack-agents.md` in the running harness's home directory: `~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`. It also copies the gbstack writing rules there as `unslop.md`, and after you confirm, it loads both files into that harness's `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md`. Pick the project scope instead to write `<repo>/.agents/gbstack-agents.md`, which overrides the user config in that repository for every harness.
+
+   Each harness keeps its own config, so run `/setup-gbstack` once in each harness you use. Run it again after you update gbstack, so the writing rules copy picks up the new rules.
 3. Give `/gb-agent` a small task to check the setup:
 
    ```text
@@ -119,7 +121,7 @@ The skill deletes redundant and stale comments, files issues for workarounds, an
 
 ### Change role models
 
-Run `/setup-gbstack` again. It loads the current file and lets you change any role.
+Run `/setup-gbstack` again in the same harness. It loads the current file and lets you change any role. To take gbstack out of a harness's instruction file, ask `/setup-gbstack` to remove it.
 
 ## Skills
 
@@ -129,7 +131,7 @@ Run `/setup-gbstack` again. It loads the current file and lets you change any ro
 | [orchestrate](./skills/orchestrate/SKILL.md)               | User-invoked  | Splits a large task into parallel PRs, each built by its own agent in a separate worktree.              |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked  | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`.                                     |
 | [teamwork](./skills/teamwork/SKILL.md)                     | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other.                     |
-| [setup-gbstack](./skills/setup-gbstack/SKILL.md)           | Model-invoked | Picks which model and effort each role uses and saves the choice to `.agents/orchestrate.md`.           |
+| [setup-gbstack](./skills/setup-gbstack/SKILL.md)           | Model-invoked | Picks which model and effort each role uses, saves it to `gbstack-agents.md`, and loads it into your instruction file. |
 | [ui-review](./skills/ui-review/SKILL.md)                   | Model-invoked | Reviews a UI in a live browser for layout, contrast, focus order, and motion.                           |
 | [audit-comments](./skills/audit-comments/SKILL.md)         | Model-invoked | Finds stale or redundant code comments and removes or replaces them.                                    |
 | [council](./skills/council/SKILL.md)                       | Model-invoked | Asks several models from different providers the same question and loops until they share an agreement. |

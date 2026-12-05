@@ -15,7 +15,7 @@ Act as a lead-of-leads dispatcher in T3 Code. Stay read-only in the repository; 
 ### 1. Recon, config, and slice
 
 1. Call `t3_thread_list` to record this thread's `currentThreadId` (the callback target) and `projectId`.
-2. Load model and auto-merge defaults from `<repo>/.agents/orchestrate.md` if present, otherwise `~/.agents/orchestrate.md`. If neither exists, use built-in defaults (`lead`: `claudeAgent/claude-opus-5-5` at `medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon` at `medium`; other roles: `inherit-parent`; `auto-merge`: `off`) and note that `/setup-gbstack` can save reusable defaults.
+2. Load model and auto-merge defaults. Resolve role values from the first source that has them: `<repo>/.agents/gbstack-agents.md`, then the gbstack block in your instructions, then your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`). If none exists, use built-in defaults (`lead`: `claudeAgent/claude-opus-5-5` at `medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon` at `medium`; other roles: `inherit-parent`; `auto-merge`: `off`) and note that `/setup-gbstack` can save reusable defaults.
 3. Run targeted read-only reconnaissance: check `git status`, default branch, entrypoints, and module boundaries.
 4. Slice the request into **disjoint** PRs with non-overlapping write scopes:
    - **Wave 1**: independent PRs that can run in parallel immediately.
@@ -89,7 +89,7 @@ Read `<gb-agent-skill-dir>/references/teamwork.md` before messaging a sibling. R
 
 ## Delegation Roles
 Use these models when delegating subagent work (call `orchestrator_capabilities` once before your first `delegate_task`; use your native subagent tool when the role matches your own provider/model/settings, or `delegate_task` when overriding provider/model/options):
-<active role table from orchestrate.md or defaults: frontend, backend, bug-fix, perf-issue, research, verifiers, code-review, ui-review>
+<active role table from gbstack-agents.md or defaults: frontend, backend, bug-fix, perf-issue, research, verifiers, code-review, ui-review>
 
 ## Delivery & Callback (required when done or blocked)
 Open a ready-for-review PR (the orchestrator owns any auto-merge decision). Override only if this task is local-only or research-only.

@@ -6,13 +6,13 @@ Pick the PR tool for the host as [`pr-tools.md`](pr-tools.md) describes. Never m
 
 ## Steps
 
-1. **Read the PR.** Record its base branch, head SHA, state, mergeability, check status, unresolved review threads, and number of commits.
+1. **Read the PR.** Record its base branch, head SHA, state, mergeability, check status, and unresolved review threads. Fetch the head, then count its commits with `git rev-list --count origin/<base>..<head-sha>`.
 2. **Check the base branch.** It must be the repository's default branch. Never auto-merge a stacked PR whose base is another feature branch. Leave it open until its parent merges and the PR is retargeted.
 3. **Check the head SHA.** It must match the verified and reviewed `head` SHA from the lead thread's report. If the head moved after review, stop, and escalate or steer the lead to verify and review again.
 4. **Check checks and reviews.** Every required check must pass, and a pending check is not a pass. Wait, or stack later waves instead of forcing the merge. No blocking review thread or failed review gate may remain open.
 5. **Pick the merge method.** Use a merge commit. Use a squash merge only when the PR has exactly one commit. If the repository doesn't allow the method you picked, stop and escalate instead of switching methods.
 6. **Merge with a head guard.** Pass the verified head SHA, so the host refuses the merge if the head moved. Delete the source branch after the merge. Never bypass branch protection, as `gh pr merge --admin` does.
-   - With T3 Code, call `pull_request_merge` with `expectedHeadSha: <verified-head>` and `method: "merge"`, or `"squash"` for a one-commit PR.
+   - With T3 Code, call `pull_request_merge` with `expectedHeadSha: <verified-head>` and `method: "merge"`, or `"squash"` for a one-commit PR. Don't pass `auto` or `stack`, since `auto` also merges later pushes. Then delete the branch with `git push origin --delete <head-branch>`.
    - With `gh`, run `gh pr merge <pr> --merge --match-head-commit <verified-head> --delete-branch`. Use `--squash` in place of `--merge` for a one-commit PR.
    - With `glab`, run `glab mr merge <mr> --sha <verified-head> --remove-source-branch`. Add `--squash` for a one-commit MR. Without `--rebase` or `--squash`, GitLab uses the project's merge method. If that method is fast-forward, stop and escalate.
    - With a tool that has no head guard, read the head SHA again right before you merge, and stop if it moved.

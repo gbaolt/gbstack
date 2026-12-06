@@ -11,8 +11,9 @@ If no tool can do the operation, escalate. Never guess a PR's state.
 | Operation | T3 Code | `gh` | `glab` |
 | --- | --- | --- | --- |
 | Open a PR | `pull_request_create` | `gh pr create --base <base> --title <title> --body <body>` | `glab mr create --target-branch <base> --title <title> --description <body>` |
-| Read base, head SHA, state, and checks | `pull_request_read` with `include: ["checks"]` | `gh pr view <pr> --json baseRefName,headRefName,headRefOid,state,mergeable,statusCheckRollup,commits` | `glab mr view <mr> --output json` |
-| Read review threads and comments | `pull_request_read` with `include: ["threads", "comments"]` | `gh pr view <pr> --comments` | `glab mr view <mr> --comments` |
+| Read base, head SHA, state, and checks | `pull_request_read` with `include: ["checks"]`. Its `headSha` is the value `pull_request_merge` takes as `expectedHeadSha`. | `gh pr view <pr> --json baseRefName,headRefName,headRefOid,state,mergeable,statusCheckRollup,commits` | `glab mr view <mr> --output json` |
+| Read comments | `pull_request_read` with `include: ["comments"]` | `gh pr view <pr> --comments` | `glab mr view <mr> --comments` |
+| Find unresolved review threads | `pull_request_read` with `include: ["threads"]` | `gh api graphql` on `pullRequest.reviewThreads { isResolved }` | `blocking_discussions_resolved` in `glab mr view <mr> --output json` |
 | Fetch the PR head | `git fetch origin <head branch>` | `git fetch origin pull/<pr>/head` | `git fetch origin merge-requests/<mr>/head` |
 | Merge | See [`merge.md`](merge.md). | See [`merge.md`](merge.md). | See [`merge.md`](merge.md). |
 

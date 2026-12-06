@@ -10,7 +10,7 @@ Choose the code-review path based on the kickoff `Review gate` and branch risk:
   1. Gather the scoped branch diff (`git diff <base>...HEAD`) and list of changed files.
   2. Dispatch **two parallel read-only reviewers** in the same turn using the `code-review` model from your Delegation Roles (via `delegate_task`, or the `gbstack:quality-reviewer` plugin agent / native read-only subagent when matching your own provider, model, and settings):
      - **Correctness and security pass**: pass `lens: correctness` and instruct the reviewer to read `<gb-agent-skill-dir>/references/review-correctness.md` and `<gb-agent-skill-dir>/references/unslop.md`.
-     - **Code-quality and maintainability pass**: pass `lens: quality` and instruct the reviewer to read `<gb-agent-skill-dir>/references/review-quality.md` and `<gb-agent-skill-dir>/references/unslop.md`.
+     - **Code-quality and maintainability pass**: pass `lens: quality` and instruct the reviewer to read `<gb-agent-skill-dir>/references/review-quality.md`, `<gb-agent-skill-dir>/../engineering-principles/SKILL.md`, and `<gb-agent-skill-dir>/references/unslop.md`.
   3. Synthesize both reports, deduplicating overlapping findings and weighting issues flagged by both reviewers highest.
 
 - **High-stakes (`council`)**:

@@ -5,7 +5,7 @@ Open a ready-for-review pull request.
 1. Confirm the target base branch:
    - Wave 1 / independent PR: target the repo's default branch.
    - Wave 2+ stacked PR: target the upstream Wave 1 branch and note the stack dependency (`Stacked on #<n> / <upstream-branch>`) at the top of the PR body.
-2. Open (or update) the PR via `gh pr create` (or the host PR tool) with a concise, high-signal description:
+2. Open or update the PR with the tool [`pr-tools.md`](pr-tools.md) picks for your host. Give it a concise, high-signal description:
    - **Why**: one-sentence user goal.
    - **What changed**: concise bullet list of concrete changes.
    - **Verification**: exact commands run and observed results.

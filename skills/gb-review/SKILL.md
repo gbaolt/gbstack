@@ -13,7 +13,7 @@ Run independent reviewers on a change and merge their reports into one verdict. 
 
 ### 1. Resolve the target
 
-- **A PR number or URL.** Read `gh pr view <pr> --json baseRefName,headRefName,headRefOid`. If the current checkout is not on the PR head, run `git worktree add` on the head so the user's checkout stays untouched.
+- **A PR number or URL.** Read its base branch and head SHA with the tool [gb-agent's `pr-tools.md`](../gb-agent/references/pr-tools.md) picks for your host. If the current checkout is not on the PR head, fetch the head and run `git worktree add` on it, so the user's checkout stays untouched.
 - **A branch name.** Review it against the default branch.
 - **No target.** Review the current branch against its base, plus any uncommitted changes.
 

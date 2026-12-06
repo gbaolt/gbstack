@@ -1,22 +1,24 @@
-# Auto-Merge Safety Gate
+# Auto-merge safety gate
 
-Read and execute this gate only when the user explicitly opted into auto-merge AND the lead thread reported `done` with `high` confidence and clean reviews.
+Run this gate only when the user explicitly opted into auto-merge and the lead thread reported `done` with `high` confidence and clean reviews.
+
+Pick the PR tool for the host as [`pr-tools.md`](pr-tools.md) describes. Never merge a PR you could not read.
 
 ## Steps
 
-1. **Verify target base branch**:
-   - Inspect the PR metadata (`gh pr view <pr> --json baseRefName,headRefOid,state,mergeable,statusCheckRollup`).
-   - Confirm `baseRefName` is the repository's default branch. Never auto-merge a stacked PR whose base is another feature branch; leave it open or wait until its parent merges and the PR is retargeted.
-2. **Verify reviewed head SHA**:
-   - Confirm `headRefOid` on GitHub matches the verified/reviewed `head` SHA reported in the lead thread's callback. If the head moved after review, stop and escalate or steer for a fresh verification and review.
-3. **Verify green checks and clean review state**:
-   - Confirm all required CI checks are passing (pending checks are not green; wait or stack Wave 2+ instead of forcing).
-   - Confirm no unresolved blocking review comments or failed review gates exist.
-4. **Merge with head guard and read back**:
-   - Run: `gh pr merge <pr> --squash --match-head-commit <verified-head> --delete-branch` (or the repository's required merge strategy if squash is disallowed). Never use `--admin`.
-   - Immediately read back `gh pr view <pr> --json state,mergedAt,baseRefName` to confirm `state` is `MERGED` and `baseRefName` is the default branch (a merge queue can accept a merge command without landing yet).
-   - Fetch updated `origin/<default>` (`git fetch origin`) before launching unblocked Wave 2+ threads from `origin/<default>`.
+1. **Read the PR.** Record its base branch, head SHA, state, mergeability, check status, unresolved review threads, and number of commits.
+2. **Check the base branch.** It must be the repository's default branch. Never auto-merge a stacked PR whose base is another feature branch. Leave it open until its parent merges and the PR is retargeted.
+3. **Check the head SHA.** It must match the verified and reviewed `head` SHA from the lead thread's report. If the head moved after review, stop, and escalate or steer the lead to verify and review again.
+4. **Check checks and reviews.** Every required check must pass, and a pending check is not a pass. Wait, or stack later waves instead of forcing the merge. No blocking review thread or failed review gate may remain open.
+5. **Pick the merge method.** Use a merge commit. Use a squash merge only when the PR has exactly one commit. If the repository doesn't allow the method you picked, stop and escalate instead of switching methods.
+6. **Merge with a head guard.** Pass the verified head SHA, so the host refuses the merge if the head moved. Delete the source branch after the merge. Never bypass branch protection, as `gh pr merge --admin` does.
+   - With T3 Code, call `pull_request_merge` with `expectedHeadSha: <verified-head>` and `method: "merge"`, or `"squash"` for a one-commit PR.
+   - With `gh`, run `gh pr merge <pr> --merge --match-head-commit <verified-head> --delete-branch`. Use `--squash` in place of `--merge` for a one-commit PR.
+   - With `glab`, run `glab mr merge <mr> --sha <verified-head> --remove-source-branch`. Add `--squash` for a one-commit MR. Without `--rebase` or `--squash`, GitLab uses the project's merge method. If that method is fast-forward, stop and escalate.
+   - With a tool that has no head guard, read the head SHA again right before you merge, and stop if it moved.
+7. **Read the PR back.** Confirm that its state is merged and its base is the default branch. A merge queue can accept a merge command before the PR lands, so a successful command alone doesn't prove the merge.
+8. **Fetch the default branch.** Run `git fetch origin` before you launch unblocked later waves from `origin/<default>`.
 
-If any check fails, is pending, or contradicts the verified state, leave the PR open, keep the ledger accurate, and either launch Wave 2+ stacked on the upstream branch or escalate to the user.
+If any check fails, is pending, or contradicts the verified state, leave the PR open and keep the ledger accurate. Then either launch later waves stacked on the upstream branch, or escalate to the user.
 
-*Done when the PR reads back `MERGED` on the default branch and `origin/<default>` is fetched, or the PR is safely left open with the reason recorded in the ledger.*
+*Done when the PR reads back as merged on the default branch and `origin/<default>` is fetched, or the PR is left open with the reason recorded in the ledger.*

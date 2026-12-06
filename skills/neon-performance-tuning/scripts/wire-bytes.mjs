@@ -14,7 +14,8 @@ Without one, the run loads <url>. After the scenario, the run waits until no req
 in flight and none has started for --quiet-ms (default 1000), for at most 30 seconds.
 Requests whose URL matches --ignore are neither counted nor waited for.
 --screenshots runs the scenario once more, unmeasured, and saves <dir>/<name>.png at
-each shoot() call once the network is idle. Measured runs ignore shoot().
+each shoot() call once the network is quiet. Measured runs ignore shoot(). A failed
+screenshot run is recorded under "screenshots.error" and never discards the measurements.
 Playwright resolves from the current directory, so run this from the target repo.`;
 
 const CATEGORY_BY_RESOURCE_TYPE = {
@@ -87,74 +88,82 @@ function add(counts, sent, received) {
   counts.received += received;
 }
 
-async function drain(inFlight, lastEventAt, quietMs) {
-  const deadline = Date.now() + DRAIN_LIMIT_MS;
-  while (Date.now() < deadline) {
-    if (inFlight.size === 0 && Date.now() - lastEventAt() >= quietMs) return;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-}
-
-const skipShot = async () => {};
-
-async function captureScreenshots(browser, url, scenario, dir) {
-  fs.mkdirSync(dir, { recursive: true });
-  const context = await browser.newContext({ serviceWorkers: "block" });
-  const page = await context.newPage();
-  await scenario(page, url, async (name) => {
-    await page.waitForLoadState("networkidle");
-    await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
-  });
-  await context.close();
-}
-
-async function measureRun(browser, url, scenario, { quietMs, ignore }) {
-  const context = await browser.newContext({ serviceWorkers: "block" });
-  const inFlight = new Set();
-  const pending = [];
-  const failedUrls = [];
-  let lastEvent = Date.now();
-  let webSockets = 0;
-  let ignoredRequests = 0;
-
+function watchNetwork(context, ignore) {
+  const network = { inFlight: new Set(), pending: [], failedUrls: [], lastEventAt: Date.now(), ignoredRequests: 0, webSockets: 0 };
   const tracked = (request) => !ignore?.test(request.url());
   const settle = (request) => {
-    inFlight.delete(request);
-    lastEvent = Date.now();
+    network.inFlight.delete(request);
+    network.lastEventAt = Date.now();
   };
 
-  context.on("page", (page) => page.on("websocket", () => webSockets++));
+  context.on("page", (page) => page.on("websocket", () => network.webSockets++));
   context.on("request", (request) => {
     if (!tracked(request)) {
-      ignoredRequests++;
+      network.ignoredRequests++;
       return;
     }
-    inFlight.add(request);
-    lastEvent = Date.now();
+    network.inFlight.add(request);
+    network.lastEventAt = Date.now();
   });
   context.on("requestfailed", (request) => {
     if (!tracked(request)) return;
-    failedUrls.push(request.url());
+    network.failedUrls.push(request.url());
     settle(request);
   });
   context.on("requestfinished", (request) => {
     if (!tracked(request)) return;
     settle(request);
-    pending.push(
+    network.pending.push(
       request.sizes().then((sizes) => ({
-        url: request.url(),
         category: CATEGORY_BY_RESOURCE_TYPE[request.resourceType()] ?? "other",
         sent: sizes.requestHeadersSize + sizes.requestBodySize,
         received: sizes.responseHeadersSize + sizes.responseBodySize,
       }))
     );
   });
+  return network;
+}
 
+async function drain(network, quietMs) {
+  const deadline = Date.now() + DRAIN_LIMIT_MS;
+  while (Date.now() < deadline) {
+    if (network.inFlight.size === 0 && Date.now() - network.lastEventAt >= quietMs) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+}
+
+const skipShot = async () => {};
+
+async function captureScreenshots(browser, url, scenario, { screenshots: dir, quietMs, ignore }) {
+  fs.mkdirSync(dir, { recursive: true });
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const network = watchNetwork(context, ignore);
+  const page = await context.newPage();
+  const taken = new Set();
+  try {
+    await scenario(page, url, async (name) => {
+      if (!/^[A-Za-z0-9._-]+$/.test(name)) throw new Error(`shoot() name "${name}" must use only letters, digits, ".", "_", and "-"`);
+      if (taken.has(name)) throw new Error(`shoot() name "${name}" is used twice`);
+      taken.add(name);
+      await drain(network, quietMs);
+      await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
+    });
+    return { dir, taken: [...taken] };
+  } catch (error) {
+    return { dir, taken: [...taken], error: error.message };
+  } finally {
+    await context.close();
+  }
+}
+
+async function measureRun(browser, url, scenario, { quietMs, ignore }) {
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const network = watchNetwork(context, ignore);
   const page = await context.newPage();
   await scenario(page, url, skipShot);
-  await drain(inFlight, () => lastEvent, quietMs);
-  const unfinishedUrls = [...inFlight].map((request) => request.url());
-  const settled = await Promise.allSettled(pending);
+  await drain(network, quietMs);
+  const unfinishedUrls = [...network.inFlight].map((request) => request.url());
+  const settled = await Promise.allSettled(network.pending);
   await context.close();
 
   const total = emptyCounts();
@@ -172,11 +181,11 @@ async function measureRun(browser, url, scenario, { quietMs, ignore }) {
   return {
     total: { ...total, bytes: total.sent + total.received },
     byCategory,
-    failedUrls,
+    failedUrls: network.failedUrls,
     unfinishedUrls,
     unmeasuredRequests,
-    ignoredRequests,
-    webSockets,
+    ignoredRequests: network.ignoredRequests,
+    webSockets: network.webSockets,
   };
 }
 
@@ -190,9 +199,10 @@ async function main() {
   const scenario = await loadScenario(args.scenario);
   const browser = await chromium.launch();
   const samples = [];
+  let screenshots;
   try {
     for (let i = 0; i < args.runs; i++) samples.push(await measureRun(browser, args.url, scenario, args));
-    if (args.screenshots) await captureScreenshots(browser, args.url, scenario, args.screenshots);
+    if (args.screenshots) screenshots = await captureScreenshots(browser, args.url, scenario, args);
   } finally {
     await browser.close();
   }
@@ -210,6 +220,7 @@ async function main() {
     unmeasuredRequests: sum(samples, (s) => s.unmeasuredRequests),
     ignoredRequests: sum(samples, (s) => s.ignoredRequests),
     webSockets: sum(samples, (s) => s.webSockets),
+    screenshots,
     medianRun: samples.find((s) => s.total.bytes === medianBytes),
     samples,
   };

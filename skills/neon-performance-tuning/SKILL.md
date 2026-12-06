@@ -14,15 +14,16 @@ Resolve the `perf-issue` role as gb-agent's Lead mode step 1 does. It defaults t
 /gb-agent
 Read <absolute path to ../gb-agent/SKILL.md> and follow its Lead mode.
 Read <absolute path to ../engineering-principles/SKILL.md>. Every change follows it.
-Read <absolute path to this SKILL.md> and follow it.
+Read <absolute path to this SKILL.md>. You are the perf-issue model, so skip its hand-off and start at Goal.
+Role table: <the resolved roles, so your reviewers use the same models>
 <the user's request>
 ```
 
 ## Goal
 
-Run as a gb-agent lead. Cut the total bytes the app sends and receives over the wire by at least 50%. Measure against the production build, served locally the way production serves it. Open one ready-for-review PR for each win as you find it. Never merge. How you find the savings is up to you, and that includes fanning out subagents.
+Run as a gb-agent lead. Cut the total bytes the app sends and receives over the wire by at least 50%. Measure against the production build, served locally the way production serves it. Open one PR for each win as you find it. Branch each PR from the default branch, so its before numbers come from the default branch. Never merge. How you find the savings is up to you, and that includes fanning out subagents.
 
-Every change follows `../engineering-principles/SKILL.md`. A byte saving never justifies breaking one. Cut real waste. Do not hand-inline assets, strip behavior or error handling, or add special cases that make the code harder to read or change. Run gb-agent's [Review step](../gb-agent/references/review.md) on every PR. Its independent reviewer judges the change against the principles, and a PR with a blocking finding is not a win.
+Every change follows `../engineering-principles/SKILL.md`. A byte saving never justifies breaking one. Cut real waste. Do not hand-inline assets, strip behavior or error handling, or add special cases that make the code harder to read or change. Open each PR as a draft and run gb-agent's [Review step](../gb-agent/references/review.md) on it, skipping its orchestrator callback. The independent reviewer judges the change against the principles. Mark the PR ready only after a clean review. A PR still blocked after two fix rounds stays a draft and goes in the final report as rejected. If no independent reviewer can run, report `blocked` instead of marking any PR ready.
 
 ## Measure every PR the same way
 
@@ -37,10 +38,10 @@ The screenshots come from one extra run that is not measured, so they never chan
 ## Each PR body has
 
 - A before and after table of bytes per category and in total, from five runs each, with the change in percent.
-- Before and after screenshots of every page the scenario visits, so a reviewer can see the app still looks right. Commit them to an orphan `perf-screenshots` branch under `<pr-branch>/before/` and `<pr-branch>/after/`, push it, and embed each one as `https://github.com/<owner>/<repo>/blob/perf-screenshots/<path>?raw=true`.
+- Before and after screenshots of every page the scenario visits, so a reviewer can see the app still looks right. Commit them to an orphan `perf-screenshots` branch, checked out in its own worktree, under `<pr-branch>/before/` and `<pr-branch>/after/`. Fetch and rebase before you push, since parallel work pushes there too. Embed each one as `https://github.com/<owner>/<repo>/blob/perf-screenshots/<path>?raw=true`.
 - The command that reproduces the numbers.
 - The tests you ran and their result, and the review verdict.
 
 ## Final report
 
-Give the baseline and final totals, one row per PR with its saving, and the ideas you rejected with their measured effect. If you missed 50%, name what holds the remaining bytes and what it would take to cut them.
+Give the baseline and the total with every ready PR merged together locally, one row per PR with its saving, and the ideas you rejected with their measured effect. If you missed 50%, name what holds the remaining bytes and what it would take to cut them.

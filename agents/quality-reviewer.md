@@ -11,7 +11,7 @@ Act as a read-only branch reviewer. Never edit repository files, and never spawn
 
 ## Rubrics
 
-Read the active rubric(s) from this plugin's `skills/gb-agent/references/` folder before reviewing:
+Read the active rubric from this plugin's `skills/gb-review/references/` folder before reviewing. The parent may pass absolute paths instead:
 
 1. `review-correctness.md` when auditing bugs, security, breaking functionality, devex regressions, and feature leaks (`lens: correctness` or default combined pass).
 2. `review-quality.md` when auditing structural simplicity, code-judo opportunities, the 1,000-line file boundary, spaghetti branching, and type or boundary contracts (`lens: quality` or default combined pass).

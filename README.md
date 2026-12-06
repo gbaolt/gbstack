@@ -36,35 +36,29 @@ Install only the skills without plugin agents or hooks:
 npx skills add gbaolt/gbstack
 ```
 
-`gb-agent` reads its principles from `engineering-principles` and runs its reviews through `gb-review`, so install the three together. `gb-review` reads the role config and writing rules from `gb-agent`, so it needs the same three:
-
-```bash
-npx skills add gbaolt/gbstack --skill gb-agent --skill gb-review --skill engineering-principles
-```
-
-To install `/orchestrate` standalone, add it to that list so the shared lead, merge, and peer-teamwork references are available:
-
-```bash
-npx skills add gbaolt/gbstack --skill orchestrate --skill gb-agent --skill gb-review --skill engineering-principles
-```
-
 ## Getting started
 
-gbstack runs in T3 Code. `/orchestrate`, `/orchestrate-poteto`, `/teamwork`, and `council` start their agents with T3 Code's thread and delegate tools, so they DO NOT work in a plain Claude Code or Codex session.
+In this section, you set the model for each role and run one task from a prompt to a reviewed PR.
+
+`/gb-agent`, `/gb-review`, and `/ui-review` run in any harness. A role that runs on another provider needs T3 Code's `delegate_task`, so run gbstack in T3 Code to use every role. `/orchestrate`, `/orchestrate-poteto`, `/teamwork`, and `council` start their agents as T3 Code threads and delegates, so they don't run outside T3 Code. With the default roles, UI reviews and council reviews also need T3 Code. In `/gb-agent`, a role whose model is missing runs on the parent model, except the reviewer roles.
 
 1. Install gbstack with one of the commands in [Installation](#installation).
-2. Run `/setup-gbstack` in a T3 Code thread. It lists the providers and models that T3 Code can reach, asks which model and effort each role uses, and writes your choices to `gbstack/gbstack-agents.md` in the running harness's home directory: `~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`. It also copies the gbstack writing rules there as `unslop.md`, and after you confirm, it loads both files into that harness's `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md`. Pick the project scope instead to write `<repo>/.agents/gbstack-agents.md`, which overrides the user config in that repository for every harness.
+2. In a T3 Code thread, run `/setup-gbstack`.
 
-   Each harness keeps its own config, so run `/setup-gbstack` once in each harness you use. Run it again after you update gbstack, so the writing rules copy picks up the new rules.
-3. Give `/gb-agent` a small task to check the setup:
+   It lists the providers and models T3 Code can reach, and it asks which model and effort each role uses. It writes your answers to `gbstack/gbstack-agents.md` in the harness's home directory. After you confirm, it loads that file and the gbstack writing rules into the harness's `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md`.
+
+   To set roles for one repository only, pick the project scope. It writes `<repo>/.agents/gbstack-agents.md`, which overrides the user config in that repository for every harness.
+3. Give `/gb-agent` a small task:
 
    ```text
    /gb-agent fix the failing test in src/parser.test.ts
    ```
 
-   The lead triages, implements, verifies, commits, pushes, opens a PR, and reviews it. You see a PR link when it finishes.
+   The agent classifies the task as a bug fix and reproduces the failure before it edits anything. It verifies the fix, commits, pushes, opens a PR, and runs `/gb-review` on it. Its last message is a report with the status, each check it ran with the output, the PR URL, and the review verdict.
 
-If you skip step 2, the skills use built-in defaults. Leads run on Claude Opus 5.5 at medium effort. The `bug-fix`, `perf-issue`, and `ui-review` roles run on `antigravity/gemini-4-neon` at medium effort. Every other role runs on the parent thread's model, and auto-merge stays off.
+Each harness keeps its own config, so run `/setup-gbstack` once in each harness you use. Run it again after you update gbstack, so your instruction file picks up the new writing rules.
+
+If you skip `/setup-gbstack`, the skills use built-in defaults.
 
 Two skills need other plugins:
 
@@ -73,7 +67,15 @@ Two skills need other plugins:
 
 ## Usage
 
-Pick the skill by the shape of the task. One task with one PR goes to `/gb-agent`. Several independent PRs go to `/orchestrate`. Parts that depend on each other go to `/teamwork`.
+Pick the skill by the shape of the work:
+
+| The work | Skill |
+| --- | --- |
+| One task that ends in one PR | `/gb-agent` |
+| A large task that splits into independent PRs | `/orchestrate` |
+| Parts that depend on each other and need to talk | `/teamwork` |
+| A review of a branch or PR you already have | `/gb-review` |
+| A second opinion from three providers | `council` |
 
 ### Run one task end to end
 
@@ -81,13 +83,17 @@ Pick the skill by the shape of the task. One task with one PR goes to `/gb-agent
 /gb-agent add rate limiting to the /api/login route
 ```
 
-The lead works in the current checkout. It stops to ask only before an irreversible action, such as a force-push to a shared branch, a deploy, or a data deletion.
+The agent works in the current checkout. Triage picks the task shape, and the shape decides which steps run:
 
-The task shape decides which steps run. A research-only question ends with a cited answer and no commit. A bug fix starts with a reproduction, and a perf issue starts with a baseline number.
+- A bug fix starts with a reproduction. It's done when the reproduction fails before the fix and passes after it.
+- A perf issue starts with a baseline number. It's done when the same command shows the gain.
+- A research-only question stops after Investigate. It ends with an answer that cites `file:line` or command output, and it commits nothing.
 
-### Spawn gb-agent from another agent
+Every task that changes code ends with `/gb-review`, and the agent never approves its own work. It stops to ask only before an irreversible action, such as a force-push to a shared branch, a deploy, or a data deletion. To keep a task off the remote, say `local-only` in the prompt. The agent then skips Push and PR.
 
-Any session or skill can spawn the `gbstack:gb-agent` agent, with or without a `/gb-agent` lead above it. Give it a brief that names the task. The brief can also name the write scope, the acceptance bar, the steps it owns, and where to send the report:
+### Hand a task to a gb-agent subagent
+
+Any session or skill can spawn the `gbstack:gb-agent` agent, with or without a `/gb-agent` lead above it. Its brief names the task. The brief can also name the write scope, the acceptance bar, the steps the agent owns, and where to send the report:
 
 ```text
 Read <absolute path to skills/gb-agent/SKILL.md> and work as a spawned gb-agent.
@@ -96,7 +102,12 @@ Write scope: src/parser/
 Steps you own: Triage through Commit
 ```
 
-With no steps named, the agent triages, investigates, implements, and verifies. It then hands back the uncommitted diff with its check output. It never runs a step the brief didn't grant. If it owns Review but can't spawn reviewers, it reports `review-pending` instead of approving its own work.
+With no steps named, the agent triages, investigates, implements, and verifies. It then hands back the uncommitted diff with its check output. It never runs a step the brief didn't grant. Its report starts with one of these statuses:
+
+- `done` means every step it owned passed.
+- `blocked` means it can't finish, such as when a review still blocks after 2 fix rounds.
+- `needs-decision` means it needs a call it can't make, such as a contradictory brief, a product question, or a missing model.
+- `review-pending` means it owns Review but can't spawn reviewers. Run `/gb-review` on its change.
 
 ### Split a large task into parallel PRs
 
@@ -104,7 +115,9 @@ With no steps named, the agent triages, investigates, implements, and verifies. 
 /orchestrate migrate the settings pages from Redux to Zustand
 ```
 
-The orchestrator does not edit files. It splits the task into PRs with separate write scopes, groups them into waves, and shows you a plan table. After you approve the plan, it starts one `/gb-agent` thread per PR, each in its own worktree, and starts each later wave when the PRs it depends on are done. With auto-merge off, the later PRs stack on the open branches they depend on. Add `just launch` to the prompt to skip the approval. Auto-merge stays off unless you turn it on in the plan or in `/setup-gbstack`.
+The orchestrator doesn't edit files. It splits the task into PRs with separate write scopes, groups them into waves, and shows you a plan table. After you approve the plan, it starts one `/gb-agent` thread per PR, each in its own worktree. It starts each later wave when the PRs that wave depends on are done. With auto-merge off, the later PRs stack on the open branches they depend on.
+
+To skip the approval, add `just launch` to the prompt. Auto-merge stays off unless you turn it on in the plan or in `/setup-gbstack`.
 
 `/orchestrate-poteto` works the same way, but each thread runs pstack's `/poteto-mode`.
 
@@ -114,15 +127,7 @@ The orchestrator does not edit files. It splits the task into PRs with separate 
 /teamwork build the billing page with a backend endpoint and the UI that calls it
 ```
 
-Use `/teamwork` when the parts cannot ship as independent PRs. Each specialist owns its own write scope, and the specialists message each other directly. Before launch, you approve a roster that lists each role, its model, and whether the team lands one PR or linked PRs.
-
-### Get reviews from three providers
-
-```text
-council review the auth changes on this branch
-```
-
-The word `council` starts three read-only delegates, one strong model from each of three providers. For a code review, each delegate scores the change out of 10. If the work ends in a PR, the results go in the PR description.
+Use `/teamwork` when the parts can't ship as independent PRs. Each specialist owns its own write scope, and the specialists message each other directly. Before launch, you approve a roster that lists each role, its model, and whether the team lands one PR or linked PRs.
 
 ### Review a branch or PR
 
@@ -130,7 +135,9 @@ The word `council` starts three read-only delegates, one strong model from each 
 /gb-review 42
 ```
 
-Pass a PR number, a branch name, or nothing to review the current branch. Two read-only reviewers run in parallel. One checks correctness and security, and the other checks structure against `engineering-principles`. A change that touches UI also gets `/ui-review`. You get one `PASS` or `BLOCK` verdict, and each finding comes with a `file:line` and a fix. `/gb-agent` runs the same review as its last step.
+Pass a PR number, a branch name, or nothing to review the current branch. Two read-only reviewers run in parallel. One checks correctness and security, and the other checks structure against `engineering-principles`. A change that touches UI also gets `/ui-review`. The reviewers never edit files. You get one `PASS` or `BLOCK` verdict, and each finding has a `file:line` and a fix.
+
+For a change that adds an unexpected high-risk boundary, such as auth, a data migration, or a public API break, gb-review runs `council` in place of the two reviewers.
 
 ### Review a UI in a browser
 
@@ -140,13 +147,27 @@ Pass a PR number, a branch name, or nothing to review the current branch. Two re
 
 The reviewer opens the page in a real browser, captures desktop and mobile screenshots, and checks layout, contrast, focus order, and motion. It returns `PASS` or `BLOCK` with a fix for each finding and never edits files.
 
+### Get reviews from three providers
+
+```text
+council review the auth changes on this branch
+```
+
+The word `council` starts three read-only delegates, one strong model from each of three providers. For a code review, each delegate scores the change out of 10. If the work ends in a PR, the results go in the PR description.
+
 ### Cut the bytes an app sends over the wire
 
 ```text
 /neon-performance-tuning
 ```
 
-The skill hands the goal to the `perf-issue` model, `gemini-4-neon` by default, which decides how to cut the bytes by at least 50%. Every change follows `engineering-principles` and passes gb-agent's independent review. Each win gets its own PR with a before and after byte table from `scripts/wire-bytes.mjs`, before and after screenshots, and the command that reproduces the numbers. It never merges.
+The skill hands the goal to the `perf-issue` model, `gemini-4-neon` by default, which decides how to cut the bytes by at least 50%. Every change follows `engineering-principles` and passes gb-agent's review. Each win gets its own PR with these items:
+
+- A before and after byte table from `scripts/wire-bytes.mjs`.
+- Before and after screenshots.
+- The command that reproduces the numbers.
+
+The skill never merges.
 
 ### Clean up code comments
 
@@ -167,7 +188,7 @@ Run `/setup-gbstack` again in the same harness. It loads the current file and le
 | [gb-agent](./skills/gb-agent/SKILL.md)                     | Model-invoked | Runs a task from triage to a reviewed PR, or runs only the steps a parent's brief grants.               |
 | [gb-review](./skills/gb-review/SKILL.md)                   | Model-invoked | Reviews a PR, a branch, or the current diff with independent correctness, quality, and UI reviewers.    |
 | [engineering-principles](./skills/engineering-principles/SKILL.md) | User-invoked | Lists the code principles that gb-agent and its reviewers apply. Run it to load them into any session. |
-| [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Hands the `perf-issue` model, at high effort, a goal of cutting the bytes an app sends and receives by at least 50%, with one benchmarked PR per win. |
+| [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Makes your app faster by sending fewer bytes, using Gemini 4 Neon. |
 | [orchestrate](./skills/orchestrate/SKILL.md)               | User-invoked  | Splits a large task into parallel PRs, each built by its own agent in a separate worktree.              |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked  | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`.                                     |
 | [teamwork](./skills/teamwork/SKILL.md)                     | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other.                     |

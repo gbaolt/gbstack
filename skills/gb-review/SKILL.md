@@ -13,7 +13,7 @@ Run independent reviewers on a change and merge their reports into one verdict. 
 
 ### 1. Resolve the target
 
-- **A PR number or URL.** Read `gh pr view <pr> --json baseRefName,headRefName,headRefOid`. If the current checkout is not on the PR head, run `git worktree add` on the head so the user's checkout stays untouched.
+- **A PR number or URL.** Read its base branch and head SHA with the tool that [gb-agent's `pr.md`](../gb-agent/references/pr.md#pick-the-pr-tool-for-the-host) picks for your host. If the current checkout is not on the PR head, fetch the head and run `git worktree add` on it, so the user's checkout stays untouched.
 - **A branch name.** Review it against the default branch.
 - **No target.** Review the current branch against its base, plus any uncommitted changes.
 
@@ -23,7 +23,7 @@ Record the base branch, the `head` SHA, and the list of changed files. Reviewers
 
 ### 2. Resolve the reviewer models
 
-Resolve the `code-review` and `ui-review` roles as step 1 of [gb-agent's pipeline](../gb-agent/SKILL.md#1-load-config-and-boundaries) does.
+Resolve the `code-review` and `ui-review` roles as step 1 of [gb-agent's pipeline](../gb-agent/SKILL.md#1-load-config-and-boundaries) does. If a model you need is unavailable, return `needs-decision` instead of switching models.
 
 If your harness can't spawn subagents, as with a Claude Code subagent, stop here and return `review-pending`. No independent reviewer can run from here.
 
@@ -49,11 +49,13 @@ If `/ui-review` or its companion skills (`design-taste-frontend`, `emil-design-e
 
 ### 6. Merge the reports
 
+If a reviewer can't start or never reports, return `needs-decision`. Never write its review yourself.
+
 1. Merge duplicate findings. Rank a finding that two reviewers raised above one that only one reviewer raised.
 2. Check each finding against the code before you keep it. Drop a finding the code doesn't support, and record why.
 3. Return `BLOCK` if any blocking finding holds. Otherwise return `PASS`.
 
-*Done when every reviewer has reported and each finding is kept or dropped with a reason.*
+*Done when every reviewer has reported and each finding is kept or dropped with a reason, or you returned `needs-decision`.*
 
 ## Report
 

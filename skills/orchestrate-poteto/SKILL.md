@@ -51,7 +51,7 @@ Read [`../orchestrate/references/steering.md`](../orchestrate/references/steerin
 3. Act per [`../orchestrate/references/steering.md`](../orchestrate/references/steering.md):
    - **Broadcast mid-flight**: if a lead reports a shared contract change or discovery, immediately steer affected running siblings via `t3_thread_send`.
    - **Accept and advance**: when a Wave 1 PR reports `done` with `high` confidence and clean reviews:
-     - If **auto-merge is enabled** and CI is green, merge the PR (following pstack's Shipping playbook or [`../gb-agent/references/merge.md`](../gb-agent/references/merge.md)) and launch newly unblocked Wave 2+ threads from updated `origin/<default>`.
+     - If **auto-merge is enabled** and CI is green, merge the PR through [`../gb-agent/references/merge.md`](../gb-agent/references/merge.md) and launch newly unblocked Wave 2+ threads from updated `origin/<default>`.
      - Otherwise (auto-merge off, or merge not yet ready), leave the PR open for human merge and launch newly unblocked Wave 2+ threads **stacked** on the upstream Wave 1 branch (`workspaceStrategy` targeting that local branch, noting the stack in the Wave 2 PR body).
    - **Steer**: send concrete corrective direction via `t3_thread_send`, incrementing that thread's steer count. Continue while each steer advances the branch; escalate when a steer makes no new progress or hits a product or safety ambiguity.
    - **Escalate**: surface the verbatim thread `link`, blocker summary, and options to the user while other threads keep running.
@@ -72,7 +72,7 @@ Run autonomously until done: make all reversible decisions yourself and pause on
 ## Scope & Pointers
 - Write scope (disjoint): <paths / modules owned by this thread>
 - Starting pointers: <key files, symbols, or tests from recon>
-- Base / stack: <origin default branch, or "stacked on <branch> / PR #<n>; note the stack in the PR body">
+- Base / stack: <origin default branch, or "stacked on <branch> / <parent PR URL>; note the stack in the PR body">
 - Acceptance bar: <observable checks and behavior required>
 
 ## Sibling Threads (Peer Coordination)

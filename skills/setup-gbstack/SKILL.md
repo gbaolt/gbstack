@@ -99,6 +99,7 @@ Present the role list with current or default values and the detected options, t
 4. Create the instruction file if it is missing. If it already has a `<!-- gbstack:start -->` to `<!-- gbstack:end -->` block, replace that block. Otherwise append the block at the end. Leave every other line unchanged.
 5. Report the written config path, the active role summary, and whether you changed the instruction file.
 6. Tell the user to run `/setup-gbstack` in each other harness they use. Tell them to run it again after a gbstack update, so the `unslop.md` copy and the Codex block pick up the new rules.
+7. If the working directory is a git repository and `.agents/skills/verify/SKILL.md` does not exist, mention `/setup-verify` once as a one-time command to generate scripted verification for the repository.
 
 *Done when the running harness's instruction file holds exactly one current gbstack block, or the user declined it.*
 

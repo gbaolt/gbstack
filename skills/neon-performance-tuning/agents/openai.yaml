@@ -1,5 +1,5 @@
 interface:
   display_name: "Neon performance tuning"
-  short_description: "Perf-issue model cuts bytes over the wire by 50%"
+  short_description: "Perf-issue model cuts an app's primary performance metric by 50%"
 policy:
   allow_implicit_invocation: false

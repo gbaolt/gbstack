@@ -76,6 +76,8 @@ Pick the skill by the shape of the work:
 | Parts that depend on each other and need to talk | `/teamwork` |
 | A review of a branch or PR you already have | `/gb-review` |
 | A second opinion from three providers | `council` |
+| Generate scripted verification once per repo | `/setup-verify` |
+| Ask how gbstack works or which skill fits | `/gbstack-help` |
 
 ### Run one task end to end
 
@@ -155,19 +157,41 @@ council review the auth changes on this branch
 
 The word `council` starts three read-only delegates, one strong model from each of three providers. For a code review, each delegate scores the change out of 10. If the work ends in a PR, the results go in the PR description.
 
-### Cut the bytes an app sends over the wire
+### Tune app performance
 
 ```text
 /neon-performance-tuning
 ```
 
-The skill hands the goal to the `perf-issue` model, `gemini-4-neon` by default, which decides how to cut the bytes by at least 50%. Every change follows `engineering-principles` and passes gb-agent's review. Each win gets its own PR with these items:
+The skill hands the goal to the `perf-issue` model, `gemini-4-neon` by default, which cuts the app's primary performance metric (wire bytes for web apps, latency or payload bytes for APIs, wall time or peak memory for CLIs and libraries) by at least 50%. Every change follows `engineering-principles` and passes gb-agent's review. It measures with the project's `.agents/skills/verify/` scripts and runs `/setup-verify` first if that skill is missing. Each win gets its own PR with these items:
 
-- A before and after byte table from `scripts/wire-bytes.mjs`.
-- Before and after screenshots.
+- A before and after metric table from five runs of the project verify script.
+- Before and after screenshots for visual apps, or before and after JSON summaries for non-web apps.
 - The command that reproduces the numbers.
 
 The skill never merges.
+
+### Generate and maintain project verification
+
+```text
+/setup-verify
+```
+
+Run `/setup-verify` once per repository to create a compact `.agents/skills/verify/` skill (with a `.claude/skills/verify/SKILL.md` reference) and executable `doctor`, `drive`, and `cleanup` scripts that return compact JSON summaries. `/gb-agent` and `/neon-performance-tuning` reuse those scripts automatically.
+
+```text
+/maintain-verify
+```
+
+Run `/maintain-verify` as the app changes to diff from the last verified commit SHA, audit only affected features (or all features with `--full`), and update the verification scripts.
+
+### Ask questions about gbstack
+
+```text
+/gbstack-help which skill should I use for two dependent PRs?
+```
+
+`/gbstack-help` is a read-only router for both users and agents. It checks local config state when relevant, answers the question, links the matching `SKILL.md`, and returns one example prompt without starting the task.
 
 ### Clean up code comments
 
@@ -188,7 +212,10 @@ Run `/setup-gbstack` again in the same harness. It loads the current file and le
 | [gb-agent](./skills/gb-agent/SKILL.md)                     | Model-invoked | Runs a task from triage to a reviewed PR, or runs only the steps a parent's brief grants.               |
 | [gb-review](./skills/gb-review/SKILL.md)                   | Model-invoked | Reviews a PR, a branch, or the current diff with independent correctness, quality, and UI reviewers.    |
 | [engineering-principles](./skills/engineering-principles/SKILL.md) | User-invoked | Lists the code principles that gb-agent and its reviewers apply. Run it to load them into any session. |
-| [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Makes your app faster by sending fewer bytes, using Gemini 4 Neon. |
+| [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Cuts an app's primary performance metric by 50% using the project's verify scripts and Gemini 4 Neon. |
+| [setup-verify](./skills/setup-verify/SKILL.md)             | User-invoked  | Generates a token-efficient project `verify` skill and scripts in `.agents/skills/verify/` once per repo. |
+| [maintain-verify](./skills/maintain-verify/SKILL.md)       | Model-invoked | Audits and updates a project's `.agents/skills/verify/` skill against recent commits.                   |
+| [gbstack-help](./skills/gbstack-help/SKILL.md)             | Model-invoked | Read-only router that answers user and agent questions about gbstack setup and skills.                  |
 | [orchestrate](./skills/orchestrate/SKILL.md)               | User-invoked  | Splits a large task into parallel PRs, each built by its own agent in a separate worktree.              |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked  | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`.                                     |
 | [teamwork](./skills/teamwork/SKILL.md)                     | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other.                     |

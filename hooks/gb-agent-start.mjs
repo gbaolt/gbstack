@@ -53,7 +53,7 @@ const CONTEXT = [
   "<gb-agent-context>",
   "gb-agent hook active.",
   "Read skills/engineering-principles/SKILL.md and skills/gb-agent/references/unslop.md first.",
-  "Then follow skills/gb-agent/SKILL.md. A prompt that starts with `/gb-agent` owns every pipeline step. Run the steps from skills/gb-agent/references/ in order, skip the ones the task shape doesn't need, and never self-approve code or UI reviews.",
+  "Then follow skills/gb-agent/SKILL.md. You own every pipeline step unless your prompt says to work as a spawned gb-agent. Run the steps from skills/gb-agent/references/ in order, skip the ones the task shape doesn't need, and never self-approve code or UI reviews.",
   "</gb-agent-context>",
 ].join("\n");
 

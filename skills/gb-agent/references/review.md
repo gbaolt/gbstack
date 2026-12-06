@@ -6,7 +6,7 @@ If your harness can't spawn subagents, as with a Claude Code subagent, no indepe
 
 ## 1. Independent code review (`dual-lens` or `council`)
 
-Choose the code-review path based on the kickoff `Review gate` and branch risk:
+Choose the code-review path based on your prompt's `Review gate` and branch risk:
 
 - **Default (`dual-lens`)**:
   1. Gather the scoped branch diff (`git diff <base>...HEAD`) and list of changed files.
@@ -16,13 +16,13 @@ Choose the code-review path based on the kickoff `Review gate` and branch risk:
   3. Synthesize both reports, deduplicating overlapping findings and weighting issues flagged by both reviewers highest.
 
 - **High-stakes (`council`)**:
-  - Run `skills/council/SKILL.md` **instead of** the `dual-lens` pass when the kickoff flags `Review gate: council`, the user asks for `council`, or the branch introduces an unexpected high-risk boundary (auth/security, data migration, public API break) or hits a design deadlock.
-  - Follow `council`'s three-provider flagship rule and PR `## Council review` score table. If fewer than three providers are available in `orchestrator_capabilities`, report `needs-decision` to your report target instead of silently downgrading. When you run solo, ask the user.
+  - Run `skills/council/SKILL.md` **instead of** the `dual-lens` pass when your prompt sets `Review gate: council`, the user asks for `council`, or the branch introduces an unexpected high-risk boundary (auth/security, data migration, public API break) or hits a design deadlock.
+  - Follow `council`'s three-provider flagship rule and PR `## Council review` score table. If fewer than three providers are available in `orchestrator_capabilities`, escalate instead of silently downgrading.
 
 ## 2. UI review (when the PR touches UI)
 
 If the PR modifies UI (components, pages, styles, layout, motion, or interactions):
-1. Delegate `/ui-review` via `delegate_task` (or the `gbstack:ui-reviewer` plugin agent when running on the `ui-review` model) using the `ui-review` role model (default `antigravity/gemini-4-neon` at `medium` effort; if unavailable, report `needs-decision` to your report target rather than switching models silently).
+1. Delegate `/ui-review` via `delegate_task` (or the `gbstack:ui-reviewer` plugin agent when running on the `ui-review` model) using the `ui-review` role model (default `antigravity/gemini-4-neon` at `medium` effort; if unavailable, escalate rather than switching models silently).
 2. If `/ui-review` or its companion skills (`design-taste-frontend`, `emil-design-eng`) are not installed, run an independent read-only UI reviewer that checks layout, overflow, contrast, responsive viewports, keyboard focus, and interactive states in a live browser if available (or marks the verdict `degraded: static-only` when no runnable app is available).
 
 ## 3. Fix loop and gate

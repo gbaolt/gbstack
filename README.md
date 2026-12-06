@@ -84,6 +84,7 @@ The task shape decides which steps run. A research-only question ends with a cit
 Any session or skill can spawn the `gbstack:gb-agent` agent, with or without a `/gb-agent` lead above it. Give it a brief that names the task. The brief can also name the write scope, the acceptance bar, the steps it owns, and where to send the report:
 
 ```text
+Read <absolute path to skills/gb-agent/SKILL.md> and work as a spawned gb-agent.
 Task: make the date parser accept ISO week dates
 Write scope: src/parser/
 Steps you own: Triage through Commit

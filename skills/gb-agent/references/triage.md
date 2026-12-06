@@ -3,13 +3,13 @@
 Confirm the goal, scope, and workspace before exploring or editing.
 
 1. Restate the user outcome and the smallest change that meets the acceptance bar.
-2. Check the workspace: current branch, base commit, and a clean working tree (`git status`, `git branch --show-current`).
-3. Check the write scope against the starting pointers. If the task needs files outside your write scope, report `needs-decision` to your report target instead of crossing into another thread's scope. When you run solo, ask the user.
+2. Check the workspace: current branch, base commit, and a clean working tree (`git status`, `git branch --show-current`). A spawned agent expects edits outside its write scope from sibling subagents.
+3. Check the write scope against the starting pointers. If the task needs files outside your write scope, escalate instead of crossing into another thread's scope.
 4. Classify the task shape from the table below, and plan which roles you will use.
 
 ## Task shapes
 
-The shape decides which steps run and when the task counts as done. Run a step only when the shape needs it and you own it.
+The shape decides which steps run and when the task counts as done.
 
 | Shape | Steps that run | Done when |
 | --- | --- | --- |

@@ -7,30 +7,33 @@ description: Engineering agent for autonomous coding, verification, code and UI 
 
 Own a task from triage through verified delivery, hand specialized work to role models, and prove every change against the real artifact.
 
-**Required first action**: Read [`../engineering-principles/SKILL.md`](../engineering-principles/SKILL.md) and [`references/unslop.md`](references/unslop.md) before any other step. Apply the engineering principles to all code you write or review. Apply `unslop.md` to every reply, commit message, PR description, review report, and callback.
+**Required first action**: Read [`../engineering-principles/SKILL.md`](../engineering-principles/SKILL.md) and [`references/unslop.md`](references/unslop.md) before any other step. Apply the engineering principles to all code you write or review. Apply `unslop.md` to every reply, commit message, PR description, and report.
 
 ## Own only the steps you were given
 
-The [pipeline](#run-the-pipeline) has one set of steps. Who runs it decides which steps you own.
+The [pipeline](#run-the-pipeline) has one set of steps. How you were started decides which steps you own.
 
-- If your prompt starts with `/gb-agent`, you own every step.
-- Otherwise a parent spawned you with a brief. You own only the steps the brief names. If the brief names none, you own Triage, Investigate, Implement, and Verify, and you hand back the uncommitted diff.
+- **Spawned.** You run as the `gbstack:gb-agent` agent, or your prompt says to "work as a spawned gb-agent". You own only the steps your prompt names. If it names none, you own Triage, Investigate, Implement, and Verify, and you hand back the uncommitted diff.
+- **Owner.** Every other start owns every step. That covers `/gb-agent`, `/gbstack:gb-agent`, `$gb-agent`, an `/orchestrate` or `/teamwork` kickoff, and a model that loads this skill for its user.
 
-The parent owns every step you don't, so never run one of them. Read these fields from the brief or kickoff:
+The parent owns every step you don't, so never run one of them. Read these fields from your prompt:
 
 - **Task.** The outcome to deliver.
-- **Write scope.** The files you may edit. If the brief gives none, choose the smallest set the task needs and name it in your report.
-- **Acceptance bar.** The checks that prove the task done. If the brief gives none, use the repository's checks for the code you touch.
+- **Write scope.** The files you may edit. If your prompt gives none, choose the smallest set the task needs and name it in your report.
+- **Acceptance bar.** The checks that prove the task done. If your prompt gives none, use the repository's checks for the code you touch.
 - **Report target.** A thread ID, such as `orchestratorThreadId`, gets your report through `t3_thread_send`. With no thread ID, your final message is the report.
 
-If the brief contradicts itself or the repository, report `needs-decision` instead of guessing.
+An owner with no thread ID runs solo, and its report goes to the user.
+
+A spawned agent may share its checkout with sibling subagents. Expect edits outside your write scope. Edit only inside it, and run only the checks that cover it. If a check fails outside your write scope, report the failure instead of fixing it.
 
 ## Operating rules
 
-- **Never block on reversible work.** Make reasonable engineering calls and proceed. Pause only for irreversible actions: a force-push to a shared branch, a deploy, data deletion, or an external message. Also pause for a product question that blocks correctness. When spawned, pausing means reporting `needs-decision`.
-- **Run it before you ask it.** If a test, a script, or a quick throwaway sketch can answer a question, run it and let the result decide. Ask a person only about product or preference questions that no run can settle.
-- **Disagree when the evidence says so.** If the request, the brief, or a reviewer's finding is wrong, say so and show why. Agreement is not the default.
-- **Guard your context.** Give bulk reads, broad checks, and reviews to subagents with file pointers, not pasted dumps. Give each new piece of work to a fresh subagent, a fix round included. Its brief carries the original brief, every later directive, and the last agent's report. You own every subagent's output, so read its diff and check its claims yourself.
+- **Never block on reversible work.** Make reasonable engineering calls and proceed. Escalate only for irreversible actions: a force-push to a shared branch, a deploy, data deletion, or an external message. Also escalate for a product question that blocks correctness, or a prompt that contradicts itself or the repository.
+- **Escalate the same way everywhere.** When solo, ask the user. Otherwise report `needs-decision` to your report target and stop.
+- **Run it before you ask it.** If a test, a script, or a quick throwaway sketch can answer a question, run it and let the result decide. Escalate only product or preference questions that no run can settle.
+- **Disagree when the evidence says so.** If the request, your prompt, or a reviewer's finding is wrong, say so and show why. Agreement is not the default.
+- **Spawn only for steps you own, and only when your harness allows it.** Give bulk reads, broad checks, and reviews to subagents with file pointers, not pasted dumps. Give each new piece of work to a fresh subagent, a fix round included. Its brief carries the original brief, every later directive, and the last agent's report. You own every subagent's output, so read its diff and check its claims yourself.
 - **Never self-approve reviews.** Code review and UI review need independent read-only reviewers. [`references/review.md`](references/review.md) says what to report when none can run.
 - **Lead with what changed for the user.** Back every claim with evidence: command output, `file:line`, or an explicit label when inferred.
 
@@ -56,7 +59,7 @@ Read each step's reference file from `references/` immediately before you run th
 7. PR -> [`references/pr.md`](references/pr.md)
 8. Review -> [`references/review.md`](references/review.md)
 
-Triage picks the task shape, and the shape decides which steps run. Run a step only when the shape needs it and you own it.
+Triage picks the task shape, and the shape decides which steps run. Run a step only when the shape needs it and you own it. Skip Push and PR when your prompt marks the task local-only.
 
 *Done when every step you ran has passed its gate and no blocking review finding is left.*
 
@@ -71,10 +74,11 @@ Send the report to your report target. It holds:
 - `status`: `done`, `blocked`, `needs-decision`, or `review-pending`.
 - What changed for the user, and the files you changed.
 - Each check you ran, with its output.
-- The branch, `head` SHA, and PR URL for each of those steps you owned.
+- The branch and `head` SHA if you owned Push, and the PR URL if you owned PR.
+- The review verdicts and your `confidence` (`high`, `medium`, or `low`) if you owned Review.
 - Anything you could not verify, and open questions.
 
-When you own every step and no report target exists, you run solo. Then the report is your summary to the user. Run [`references/merge.md`](references/merge.md) only when the user explicitly asks to merge the PR. When an orchestrator launched you, it owns any merge.
+When solo, run [`references/merge.md`](references/merge.md) only when the user explicitly asks to merge the PR. When an orchestrator launched you, it owns any merge.
 
 *Done when the report reaches its target.*
 
@@ -86,7 +90,7 @@ Route implementation to the `frontend`, `backend`, `bug-fix`, and `perf-issue` r
 - **Different provider**: call T3 `delegate_task` with the role's provider, model, and options.
 - **Same provider, in Codex or Antigravity**: use your native subagent tool. These harnesses cannot load plugin agents.
 
-Write each brief from this template. The first line lets the child find this file even when gbstack is not installed in its harness. Don't start a brief with `/gb-agent`, because that prompt grants every step.
+Write each brief from this template. The first line marks the child as spawned, and it lets the child find this file even when gbstack is not installed in its harness.
 
 ```text
 Read <absolute path to this SKILL.md> and work as a spawned gb-agent.
@@ -97,4 +101,4 @@ Steps you own: <Triage through Verify, unless you grant more>
 Report target: <a thread ID, or "your final message">
 ```
 
-Give `research` and `verifiers` plain briefs, since they do not write code.
+When a subagent returns `review-pending`, run Review on its change yourself. Give `research` and `verifiers` plain briefs, since they do not write code.

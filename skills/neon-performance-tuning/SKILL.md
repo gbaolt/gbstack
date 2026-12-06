@@ -33,7 +33,7 @@ Write a scenario module that drives the main user flow. It default-exports `asyn
 node <this skill dir>/scripts/wire-bytes.mjs <url> --scenario <scenario.mjs> --runs 5 --screenshots <dir> --out <file.json>
 ```
 
-The screenshots come from one extra run that is not measured, so they never change the numbers. Use them only when `screenshots.error` is absent and `screenshots.unsettled` is empty. Trust a measurement only when `failedRequests`, `unfinishedRequests`, and `unmeasuredRequests` are 0, and `spreadBytes` is under 2% of `medianBytes`. Use `--ignore <regex>` for streams and beacons, and say so in the PR.
+The screenshots come from one extra run that is not measured, so they never change the numbers. Both kinds of run wait for a quiet network at each `shoot()`, so they follow the same flow. Use them only when `screenshots.error` is absent and `screenshots.unsettled` is empty. Trust a measurement only when `failedRequests`, `unfinishedRequests`, `unmeasuredRequests`, and `unsettledRuns` are 0, and `spreadBytes` is under 2% of `medianBytes`. Use `--ignore <regex>` for streams and beacons, and say so in the PR.
 
 ## Each PR body has
 

@@ -12,9 +12,11 @@ A scenario module default-exports async (page, url, shoot) => {} and drives the 
 It calls await shoot("<name>") on each page worth a screenshot.
 Without one, the run loads <url>. After the scenario, the run waits until no request is
 in flight and none has started for --quiet-ms (default 1000), for at most 30 seconds.
+A run that never goes quiet counts toward "unsettledRuns".
 Requests whose URL matches --ignore are neither counted nor waited for.
 --screenshots runs the scenario once more, unmeasured, and saves <dir>/<name>.png at
-each shoot() call once the network is quiet. Measured runs ignore shoot(). A failed
+each shoot() call once the network is quiet. In measured runs, shoot() waits for the
+same quiet network without a screenshot, so both runs follow the same timing. A failed
 screenshot run is recorded under "screenshots.error" and never discards the measurements.
 Shots taken before the network went quiet are listed under "screenshots.unsettled".
 Playwright resolves from the current directory, so run this from the target repo.`;
@@ -140,8 +142,6 @@ async function drain(network, quietMs) {
   return false;
 }
 
-const skipShot = async () => {};
-
 async function captureScreenshots(browser, url, scenario, { screenshots: dir, quietMs, ignore }) {
   fs.mkdirSync(dir, { recursive: true });
   const context = await browser.newContext({ serviceWorkers: "block" });
@@ -155,9 +155,10 @@ async function captureScreenshots(browser, url, scenario, { screenshots: dir, qu
       if (!/^[A-Za-z0-9._-]+$/.test(name)) throw new Error(`shoot() name "${name}" must use only letters, digits, ".", "_", and "-"`);
       if (names.has(name.toLowerCase())) throw new Error(`shoot() name "${name}" is used twice`);
       names.add(name.toLowerCase());
-      if (!(await drain(network, quietMs))) unsettled.push(name);
+      const quiet = await drain(network, quietMs);
       await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
       taken.push(name);
+      if (!quiet) unsettled.push(name);
     });
     return { dir, taken, unsettled };
   } catch (error) {
@@ -171,26 +172,30 @@ async function measureRun(browser, url, scenario, { quietMs, ignore }) {
   const context = await browser.newContext({ serviceWorkers: "block" });
   const network = watchNetwork(context, ignore, { measure: true });
   const page = await context.newPage();
-  await scenario(page, url, skipShot);
-  await drain(network, quietMs);
+  let settled = true;
+  await scenario(page, url, async () => {
+    if (settled) settled = await drain(network, quietMs);
+  });
+  settled = (await drain(network, quietMs)) && settled;
   const unfinishedUrls = [...network.inFlight].map((request) => request.url());
-  const settled = await Promise.allSettled(network.pending);
+  const sizes = await Promise.all(network.pending);
   await context.close();
 
   const total = emptyCounts();
   const byCategory = {};
   let unmeasuredRequests = 0;
-  for (const { value } of settled) {
-    if (!value) {
+  for (const size of sizes) {
+    if (!size) {
       unmeasuredRequests++;
       continue;
     }
-    const { category, sent, received } = value;
+    const { category, sent, received } = size;
     add(total, sent, received);
     add((byCategory[category] ??= emptyCounts()), sent, received);
   }
   return {
     total: { ...total, bytes: total.sent + total.received },
+    settled,
     byCategory,
     failedUrls: network.failedUrls,
     unfinishedUrls,
@@ -229,6 +234,7 @@ async function main() {
     failedRequests: sum(samples, (s) => s.failedUrls.length),
     unfinishedRequests: sum(samples, (s) => s.unfinishedUrls.length),
     unmeasuredRequests: sum(samples, (s) => s.unmeasuredRequests),
+    unsettledRuns: samples.filter((s) => !s.settled).length,
     ignoredRequests: sum(samples, (s) => s.ignoredRequests),
     webSockets: sum(samples, (s) => s.webSockets),
     screenshots,

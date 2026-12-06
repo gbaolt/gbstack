@@ -4,7 +4,7 @@
 
 ## Installation
 
-Install the full plugin in Claude Code, Codex, or Antigravity to get all skills, reviewer agents, and the `/gb-agent` activation hook.
+Install the full plugin in Claude Code, Codex, or Antigravity to get all skills, the delegate and reviewer agents, and the `/gb-agent` activation hook.
 
 ### Claude Code
 
@@ -36,7 +36,7 @@ Install only the skills without plugin agents or hooks:
 npx skills add gbaolt/gbstack
 ```
 
-`gb-agent` reads its principles from `engineering-principles`, so install the two together. To install `/orchestrate` standalone, include both so the shared lead, merge, and peer-teamwork references are available:
+`gb-agent` reads its principles from `engineering-principles`, so install the two together. To install `/orchestrate` standalone, include all three so the shared lead, merge, and peer-teamwork references are available:
 
 ```bash
 npx skills add gbaolt/gbstack --skill orchestrate --skill gb-agent --skill engineering-principles

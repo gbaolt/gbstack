@@ -1,0 +1,5 @@
+interface:
+  display_name: "Engineering principles"
+  short_description: "Code principles for gb-agent leads, delegates, and reviewers"
+policy:
+  allow_implicit_invocation: false

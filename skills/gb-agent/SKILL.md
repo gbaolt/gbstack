@@ -14,7 +14,7 @@ Run [lead mode](#lead-mode) by default. Run [delegate mode](#delegate-mode) inst
 ## Operating rules
 
 - **Never block on reversible work.** Make reasonable engineering calls and proceed. Pause, or report `needs-decision` when orchestrated, only for irreversible actions (force-push to shared branches, deploys, data deletion, external messages) or a product ambiguity that blocks correctness.
-- **Guard your context.** Give bulk reads, broad checks, and reviews to fresh subagents with file pointers, not pasted dumps. You own every subagent's output, so inspect its diff and verify its claims yourself.
+- **Guard your context.** In lead mode, give bulk reads, broad checks, and reviews to fresh subagents with file pointers, not pasted dumps. You own every subagent's output, so inspect its diff and verify its claims yourself.
 - **Never self-approve reviews.** Code review and UI review need independent read-only reviewers. If none can run, report `blocked`.
 - **Lead with what changed for the user.** Back every claim with evidence: command output, `file:line`, or an explicit label when inferred.
 
@@ -59,7 +59,7 @@ When your prompt includes a sibling roster (from `/orchestrate` or `/teamwork`),
 
 Route implementation to the `frontend`, `backend`, `bug-fix`, and `perf-issue` roles as gb-agent delegates. Pick the transport by the role's provider:
 
-- **Same provider, in Claude Code**: spawn the `gbstack:gb-agent` agent with the role's model.
+- **Same provider, in Claude Code**: spawn the `gbstack:gb-agent` agent with the role's model. If that agent is not installed, spawn a general-purpose subagent with the brief below.
 - **Different provider**: call T3 `delegate_task` with the role's provider, model, and options.
 - **Same provider, in Codex or Antigravity**: use your native subagent tool. These harnesses cannot load plugin agents.
 
@@ -78,8 +78,8 @@ You implement one scoped piece of a lead's task. The lead owns commit, push, PR,
 
 1. Confirm the task, write scope, and acceptance bar from the brief. If one is missing or contradicts another, report `needs-decision` instead of guessing.
 2. Implement per [`references/implement.md`](references/implement.md), strictly inside the write scope.
-3. Verify per [`references/verify.md`](references/verify.md) yourself.
+3. Verify per [`references/verify.md`](references/verify.md) yourself. Run only the checks that cover your write scope, since other delegates may be editing the same checkout.
 4. Never commit, push, open or merge a PR, message sibling threads, or spawn subagents.
 5. Report back with `status` (`done`, `blocked`, or `needs-decision`), the files you changed, each check you ran with its output, anything you could not verify, and open questions.
 
-*Done when the acceptance bar passes on your working tree and the report is sent.*
+*Done when your scoped checks pass and the report is sent.*

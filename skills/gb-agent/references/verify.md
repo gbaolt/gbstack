@@ -1,6 +1,6 @@
 # Step 4: Verify
 
-Prove the change works per `prove-it-works` before committing.
+Prove the change works per `prove-it-works` before you commit or report done.
 
 1. Run the repository's real checks for the affected code: typecheck, lint, unit and integration tests, and build.
 2. In lead mode, give broad or multi-package checks to `verifiers` subagents with clear pass and fail criteria, and require command output as evidence.

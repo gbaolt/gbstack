@@ -117,7 +117,7 @@ The reviewer opens the page in a real browser, captures desktop and mobile scree
 /neon-performance-tuning
 ```
 
-The skill hands the goal to the `perf-issue` model, `gemini-4-neon` by default, which decides how to cut the bytes by at least 50%. Each win gets its own PR with a before and after byte table from `scripts/wire-bytes.mjs`, before and after screenshots, and the command that reproduces the numbers. It never merges.
+The skill hands the goal to the `perf-issue` model, `gemini-4-neon` by default, which decides how to cut the bytes by at least 50%. Every change follows `engineering-principles` and passes gb-agent's independent review. Each win gets its own PR with a before and after byte table from `scripts/wire-bytes.mjs`, before and after screenshots, and the command that reproduces the numbers. It never merges.
 
 ### Clean up code comments
 

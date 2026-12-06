@@ -6,36 +6,40 @@ disable-model-invocation: true
 
 # Neon performance tuning
 
-If you are not running on the `perf-issue` role model, hand this whole skill to it and stop. Start one T3 `delegate_task` with `isolation: "worktree"` on that model, which defaults to `antigravity/gemini-4-neon` at medium effort. Use this brief:
+## Hand off unless you are the perf-issue model
+
+Resolve the `perf-issue` role as gb-agent's Lead mode step 1 does. It defaults to `antigravity/gemini-4-neon` at medium effort. If you run on that model, skip to Goal. Otherwise start one T3 `delegate_task` with `isolation: "worktree"`, and pass the role's provider, model, and effort as target options. Use this brief, then report the task ID and stop:
 
 ```text
 /gb-agent
+Read <absolute path to ../gb-agent/SKILL.md> and follow its Lead mode.
+Read <absolute path to ../engineering-principles/SKILL.md>. Every change follows it.
 Read <absolute path to this SKILL.md> and follow it.
 <the user's request>
 ```
 
-Otherwise, run as a gb-agent lead and do the work yourself, as follows.
-
 ## Goal
 
-Cut the total bytes the app sends and receives over the wire by at least 50%. Measure against the production build, served locally the way production serves it. Open one ready-for-review PR for each win as you find it. Never merge. How you find the savings is up to you, and that includes fanning out subagents.
+Run as a gb-agent lead. Cut the total bytes the app sends and receives over the wire by at least 50%. Measure against the production build, served locally the way production serves it. Open one ready-for-review PR for each win as you find it. Never merge. How you find the savings is up to you, and that includes fanning out subagents.
+
+Every change follows `../engineering-principles/SKILL.md`. A byte saving never justifies breaking one. Cut real waste. Do not hand-inline assets, strip behavior or error handling, or add special cases that make the code harder to read or change. Run gb-agent's [Review step](../gb-agent/references/review.md) on every PR. Its independent reviewer judges the change against the principles, and a PR with a blocking finding is not a win.
 
 ## Measure every PR the same way
 
-Write a scenario module that drives the main user flow. It default-exports `async (page, url) => {}`. Measure with the bundled script, from a checkout that has `playwright` installed:
+Write a scenario module that drives the main user flow. It default-exports `async (page, url, shoot) => {}` and calls `await shoot("<name>")` on each page worth a screenshot. Measure with the bundled script, from a checkout that has `playwright` installed:
 
 ```bash
-node <this skill dir>/scripts/wire-bytes.mjs <url> --scenario <scenario.mjs> --runs 5 --screenshot <file.png> --out <file.json>
+node <this skill dir>/scripts/wire-bytes.mjs <url> --scenario <scenario.mjs> --runs 5 --screenshots <dir> --out <file.json>
 ```
 
-Trust a measurement only when `failedRequests`, `unfinishedRequests`, and `unmeasuredRequests` are 0, and `spreadBytes` is under 2% of `medianBytes`. Use `--ignore <regex>` for streams and beacons, and say so in the PR. When the scenario visits several pages, call `page.screenshot()` in the scenario for each one.
+The screenshots come from one extra run that is not measured, so they never change the numbers. Trust a measurement only when `failedRequests`, `unfinishedRequests`, and `unmeasuredRequests` are 0, and `spreadBytes` is under 2% of `medianBytes`. Use `--ignore <regex>` for streams and beacons, and say so in the PR.
 
 ## Each PR body has
 
 - A before and after table of bytes per category and in total, from five runs each, with the change in percent.
-- Before and after screenshots of every page the scenario visits, so a reviewer can see the app still looks right. Upload them with the harness's attachment tool. If it has none, push them to an orphan `perf-screenshots` branch and embed their raw URLs.
+- Before and after screenshots of every page the scenario visits, so a reviewer can see the app still looks right. Commit them to an orphan `perf-screenshots` branch under `<pr-branch>/before/` and `<pr-branch>/after/`, push it, and embed each one as `https://github.com/<owner>/<repo>/blob/perf-screenshots/<path>?raw=true`.
 - The command that reproduces the numbers.
-- The tests you ran and their result.
+- The tests you ran and their result, and the review verdict.
 
 ## Final report
 

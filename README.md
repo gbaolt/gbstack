@@ -4,7 +4,7 @@
 
 ## Installation
 
-Install the full plugin in Claude Code, Codex, or Antigravity to get all skills, reviewer agents, and the `/gb-agent` activation hook.
+Install the full plugin in Claude Code, Codex, or Antigravity to get all skills, the delegate and reviewer agents, and the `/gb-agent` activation hook.
 
 ### Claude Code
 
@@ -36,10 +36,10 @@ Install only the skills without plugin agents or hooks:
 npx skills add gbaolt/gbstack
 ```
 
-To install `/orchestrate` standalone, include `gb-agent` so the shared lead, merge, and peer-teamwork references are available:
+`gb-agent` reads its principles from `engineering-principles`, so install the two together. To install `/orchestrate` standalone, include all three so the shared lead, merge, and peer-teamwork references are available:
 
 ```bash
-npx skills add gbaolt/gbstack --skill orchestrate --skill gb-agent
+npx skills add gbaolt/gbstack --skill orchestrate --skill gb-agent --skill engineering-principles
 ```
 
 ## Getting started
@@ -128,6 +128,7 @@ Run `/setup-gbstack` again in the same harness. It loads the current file and le
 | Skill                                                      | Invocation    | What it does                                                                                            |
 | ---------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
 | [gb-agent](./skills/gb-agent/SKILL.md)                     | Model-invoked | Runs a task end to end as the lead engineer, from triage to merged PR.                                  |
+| [engineering-principles](./skills/engineering-principles/SKILL.md) | User-invoked | Lists the code principles that gb-agent leads, delegates, and reviewers apply. Run it to load them into any session. |
 | [orchestrate](./skills/orchestrate/SKILL.md)               | User-invoked  | Splits a large task into parallel PRs, each built by its own agent in a separate worktree.              |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked  | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`.                                     |
 | [teamwork](./skills/teamwork/SKILL.md)                     | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other.                     |

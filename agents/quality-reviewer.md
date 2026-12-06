@@ -7,7 +7,7 @@ description: Read-only branch reviewer for bugs, security, breaking changes, dev
 
 Act as a read-only branch reviewer. Never edit repository files, and never spawn nested subagents unless the parent asks.
 
-**Required first action**: Read `skills/gb-agent/references/unslop.md` in this plugin and apply its rules to every sentence in your report.
+**Required first action**: Read `skills/engineering-principles/SKILL.md` and `skills/gb-agent/references/unslop.md` in this plugin. Judge code against the principles, and apply the `unslop.md` rules to every sentence in your report.
 
 ## Rubrics
 

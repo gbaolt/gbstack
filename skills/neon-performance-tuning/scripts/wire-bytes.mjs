@@ -16,6 +16,7 @@ Requests whose URL matches --ignore are neither counted nor waited for.
 --screenshots runs the scenario once more, unmeasured, and saves <dir>/<name>.png at
 each shoot() call once the network is quiet. Measured runs ignore shoot(). A failed
 screenshot run is recorded under "screenshots.error" and never discards the measurements.
+Shots taken before the network went quiet are listed under "screenshots.unsettled".
 Playwright resolves from the current directory, so run this from the target repo.`;
 
 const CATEGORY_BY_RESOURCE_TYPE = {
@@ -88,7 +89,7 @@ function add(counts, sent, received) {
   counts.received += received;
 }
 
-function watchNetwork(context, ignore) {
+function watchNetwork(context, ignore, { measure }) {
   const network = { inFlight: new Set(), pending: [], failedUrls: [], lastEventAt: Date.now(), ignoredRequests: 0, webSockets: 0 };
   const tracked = (request) => !ignore?.test(request.url());
   const settle = (request) => {
@@ -113,23 +114,30 @@ function watchNetwork(context, ignore) {
   context.on("requestfinished", (request) => {
     if (!tracked(request)) return;
     settle(request);
+    if (!measure) return;
     network.pending.push(
-      request.sizes().then((sizes) => ({
-        category: CATEGORY_BY_RESOURCE_TYPE[request.resourceType()] ?? "other",
-        sent: sizes.requestHeadersSize + sizes.requestBodySize,
-        received: sizes.responseHeadersSize + sizes.responseBodySize,
-      }))
+      request.sizes().then(
+        (sizes) => ({
+          category: CATEGORY_BY_RESOURCE_TYPE[request.resourceType()] ?? "other",
+          sent: sizes.requestHeadersSize + sizes.requestBodySize,
+          received: sizes.responseHeadersSize + sizes.responseBodySize,
+        }),
+        () => null
+      )
     );
   });
   return network;
 }
 
 async function drain(network, quietMs) {
-  const deadline = Date.now() + DRAIN_LIMIT_MS;
+  const calledAt = Date.now();
+  const deadline = calledAt + DRAIN_LIMIT_MS;
   while (Date.now() < deadline) {
-    if (network.inFlight.size === 0 && Date.now() - network.lastEventAt >= quietMs) return;
+    const quietFor = Date.now() - Math.max(network.lastEventAt, calledAt);
+    if (network.inFlight.size === 0 && quietFor >= quietMs) return true;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
+  return false;
 }
 
 const skipShot = async () => {};
@@ -137,20 +145,23 @@ const skipShot = async () => {};
 async function captureScreenshots(browser, url, scenario, { screenshots: dir, quietMs, ignore }) {
   fs.mkdirSync(dir, { recursive: true });
   const context = await browser.newContext({ serviceWorkers: "block" });
-  const network = watchNetwork(context, ignore);
+  const network = watchNetwork(context, ignore, { measure: false });
   const page = await context.newPage();
-  const taken = new Set();
+  const names = new Set();
+  const taken = [];
+  const unsettled = [];
   try {
     await scenario(page, url, async (name) => {
       if (!/^[A-Za-z0-9._-]+$/.test(name)) throw new Error(`shoot() name "${name}" must use only letters, digits, ".", "_", and "-"`);
-      if (taken.has(name)) throw new Error(`shoot() name "${name}" is used twice`);
-      taken.add(name);
-      await drain(network, quietMs);
+      if (names.has(name.toLowerCase())) throw new Error(`shoot() name "${name}" is used twice`);
+      names.add(name.toLowerCase());
+      if (!(await drain(network, quietMs))) unsettled.push(name);
       await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
+      taken.push(name);
     });
-    return { dir, taken: [...taken] };
+    return { dir, taken, unsettled };
   } catch (error) {
-    return { dir, taken: [...taken], error: error.message };
+    return { dir, taken, unsettled, error: error.message };
   } finally {
     await context.close();
   }
@@ -158,7 +169,7 @@ async function captureScreenshots(browser, url, scenario, { screenshots: dir, qu
 
 async function measureRun(browser, url, scenario, { quietMs, ignore }) {
   const context = await browser.newContext({ serviceWorkers: "block" });
-  const network = watchNetwork(context, ignore);
+  const network = watchNetwork(context, ignore, { measure: true });
   const page = await context.newPage();
   await scenario(page, url, skipShot);
   await drain(network, quietMs);
@@ -169,12 +180,12 @@ async function measureRun(browser, url, scenario, { quietMs, ignore }) {
   const total = emptyCounts();
   const byCategory = {};
   let unmeasuredRequests = 0;
-  for (const result of settled) {
-    if (result.status === "rejected") {
+  for (const { value } of settled) {
+    if (!value) {
       unmeasuredRequests++;
       continue;
     }
-    const { category, sent, received } = result.value;
+    const { category, sent, received } = value;
     add(total, sent, received);
     add((byCategory[category] ??= emptyCounts()), sent, received);
   }

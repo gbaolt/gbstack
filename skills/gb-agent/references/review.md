@@ -27,8 +27,8 @@ If the PR modifies UI (components, pages, styles, layout, motion, or interaction
 
 ## 3. Fix loop and gate
 
-- Fix every blocking finding from code review and UI review, re-run verification (`verify.md`), commit, push, and re-check with fresh independent reviewer(s).
+- Fix every blocking finding from code review and UI review, re-run verification (`verify.md`), and commit. Push only if you own Push and the task is not local-only. Then re-check with fresh independent reviewer(s).
 - **Cap: 2 internal fix rounds.** If blocking findings remain after 2 rounds, or if you can spawn subagents but no independent reviewer can run, stop and report `blocked` with the exact findings.
 - Once all reviewers pass with no unresolved blockers, send the report as `SKILL.md` step 4 describes.
 
-*Done when independent code review (and UI review if applicable) return clean verdicts on the pushed `HEAD` SHA and the report reaches its target.*
+*Done when independent code review (and UI review if applicable) return clean verdicts on the reviewed `HEAD` SHA and the report reaches its target.*

@@ -74,11 +74,11 @@ Send the report to your report target. It holds:
 - `status`: `done`, `blocked`, `needs-decision`, or `review-pending`.
 - What changed for the user, and the files you changed.
 - Each check you ran, with its output.
-- The branch and `head` SHA if you owned Push, and the PR URL if you owned PR.
+- The branch and `head` SHA if you owned Commit or Push, and the PR URL if you owned PR.
 - The review verdicts and your `confidence` (`high`, `medium`, or `low`) if you owned Review.
 - Anything you could not verify, and open questions.
 
-When solo, run [`references/merge.md`](references/merge.md) only when the user explicitly asks to merge the PR. When an orchestrator launched you, it owns any merge.
+When solo, run [`references/merge.md`](references/merge.md) only when the user explicitly asks to merge the PR.
 
 *Done when the report reaches its target.*
 

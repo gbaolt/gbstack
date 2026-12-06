@@ -77,7 +77,7 @@ Start every spawned lead thread's prompt with `/gb-agent`, replacing `<...>` pla
 ## Scope & Pointers
 - Write scope (disjoint): <paths / modules owned by this thread>
 - Starting pointers: <key files, symbols, or tests from recon>
-- Base / stack: <origin default branch, or "stacked on <branch> / PR #<n>; note the stack in the PR body">
+- Base / stack: <origin default branch, or "stacked on <branch> / <parent PR URL>; note the stack in the PR body">
 - Review gate: <dual-lens | council (high-stakes; use ../council/SKILL.md)>
 - Acceptance bar: <observable checks and behavior required>
 

@@ -8,11 +8,11 @@ disable-model-invocation: true
 
 ## Hand off unless you are the perf-issue model
 
-Resolve the `perf-issue` role as gb-agent's Lead mode step 1 does. It defaults to `antigravity/gemini-4-neon`. This skill runs it at high effort unless the user names another effort. If you run on that model, skip to Goal. Otherwise start one T3 `delegate_task` with `isolation: "worktree"`, and pass the role's provider and model, with that effort, as target options. Use this brief, then report the task ID and stop:
+Resolve the `perf-issue` role as step 1 of gb-agent's pipeline does. It defaults to `antigravity/gemini-4-neon`. This skill doesn't fall back to the parent model. If the `perf-issue` model is unavailable, tell the user and stop. This skill runs it at high effort unless the user names another effort. If you run on that model, skip to Goal. Otherwise start one T3 `delegate_task` with `isolation: "worktree"`, and pass the role's provider and model, with that effort, as target options. Use this brief, then report the task ID and stop:
 
 ```text
 /gb-agent
-Read <absolute path to ../gb-agent/SKILL.md> and follow its Lead mode.
+Read <absolute path to ../gb-agent/SKILL.md>. You own every step of its pipeline.
 Read <absolute path to ../engineering-principles/SKILL.md>. Every change follows it.
 Read <absolute path to this SKILL.md>. You are the perf-issue model, so skip its hand-off and start at Goal.
 Role table: <the resolved roles, so your reviewers use the same models>
@@ -21,9 +21,9 @@ Role table: <the resolved roles, so your reviewers use the same models>
 
 ## Goal
 
-Run as a gb-agent lead. Cut the total bytes the app sends and receives over the wire by at least 50%. Measure against the production build, served locally the way production serves it. Open one PR for each win as you find it. Branch each PR from the default branch, so its before numbers come from the default branch. Never merge. How you find the savings is up to you, and that includes fanning out subagents.
+Run as a gb-agent that owns every pipeline step. Cut the total bytes the app sends and receives over the wire by at least 50%. Measure against the production build, served locally the way production serves it. Open one PR for each win as you find it. Branch each PR from the default branch, so its before numbers come from the default branch. Never merge. How you find the savings is up to you, and that includes fanning out subagents.
 
-Every change follows `../engineering-principles/SKILL.md`. A byte saving never justifies breaking one. Cut real waste. Do not hand-inline assets, strip behavior or error handling, or add special cases that make the code harder to read or change. Open each PR as a draft and run gb-agent's [Review step](../gb-agent/references/review.md) on it, skipping its orchestrator callback. The independent reviewer judges the change against the principles. Mark the PR ready only after a clean review. A PR still blocked after two fix rounds stays a draft and goes in the final report as rejected. If no independent reviewer can run, report `blocked` instead of marking any PR ready.
+Every change follows `../engineering-principles/SKILL.md`. A byte saving never justifies breaking one. Cut real waste. Do not hand-inline assets, strip behavior or error handling, or add special cases that make the code harder to read or change. Open each PR as a draft and run gb-agent's [Review step](../gb-agent/references/review.md) on it, skipping its report. The independent reviewer judges the change against the principles. Mark the PR ready only after a clean review. A PR still blocked after two fix rounds stays a draft and goes in the final report as rejected. If the Review step returns `blocked`, `review-pending`, or `needs-decision`, report that status instead of marking any PR ready.
 
 ## Measure every PR the same way
 
@@ -38,7 +38,7 @@ The screenshots come from one extra run that is not measured, so they never chan
 ## Each PR body has
 
 - A before and after table of bytes per category and in total, from five runs each, with the change in percent.
-- Before and after screenshots of every page the scenario visits, so a reviewer can see the app still looks right. Commit them to an orphan `perf-screenshots` branch, checked out in its own worktree, under `<pr-branch>/before/` and `<pr-branch>/after/`. Fetch and rebase before you push, since parallel work pushes there too. Embed each one as `https://github.com/<owner>/<repo>/blob/perf-screenshots/<path>?raw=true`.
+- Before and after screenshots of every page the scenario visits, so a reviewer can see the app still looks right. Commit them to an orphan `perf-screenshots` branch, checked out in its own worktree, under `<pr-branch>/before/` and `<pr-branch>/after/`. Fetch and rebase before you push, since parallel work pushes there too. Embed each one by the host's raw file URL for that path, such as `https://github.com/<owner>/<repo>/blob/perf-screenshots/<path>?raw=true` on GitHub or `https://gitlab.com/<group>/<project>/-/raw/perf-screenshots/<path>` on GitLab.
 - The command that reproduces the numbers.
 - The tests you ran and their result, and the review verdict.
 

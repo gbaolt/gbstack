@@ -1,6 +1,6 @@
 ---
 name: engineering-principles
-description: The engineering principles that gb-agent leads, delegates, and reviewers follow. Use for /engineering-principles.
+description: The engineering principles that gb-agent and its reviewers follow. Use for /engineering-principles.
 disable-model-invocation: true
 ---
 

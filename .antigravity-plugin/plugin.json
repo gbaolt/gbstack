@@ -1,7 +1,7 @@
 {
   "name": "gbstack",
-  "version": "0.6.0",
-  "description": "Agent skills, delegate and reviewer agents, hooks, and unslop writing rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration, specialist teamwork (/teamwork), and live-browser UI reviews.",
+  "version": "0.8.0",
+  "description": "Agent skills, gb-agent and reviewer agents, hooks, and unslop writing rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration, specialist teamwork (/teamwork), and live-browser UI reviews.",
   "author": {
     "name": "Gia Bảo",
     "url": "https://github.com/gbaolt"

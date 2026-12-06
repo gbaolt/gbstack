@@ -53,7 +53,7 @@ const CONTEXT = [
   "<gb-agent-context>",
   "gb-agent hook active.",
   "Read skills/engineering-principles/SKILL.md and skills/gb-agent/references/unslop.md first.",
-  "If the prompt starts with `/gb-agent delegate`, follow Delegate mode in skills/gb-agent/SKILL.md. Otherwise run lead mode: each pipeline step from skills/gb-agent/references/ in order, and never self-approve code or UI reviews.",
+  "Then follow skills/gb-agent/SKILL.md, and never self-approve code or UI reviews.",
   "</gb-agent-context>",
 ].join("\n");
 

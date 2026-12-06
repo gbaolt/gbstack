@@ -1,0 +1,5 @@
+interface:
+  display_name: "Neon performance tuning"
+  short_description: "Perf-issue model cuts bytes over the wire by 50%"
+policy:
+  allow_implicit_invocation: false

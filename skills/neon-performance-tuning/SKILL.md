@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Hand off unless you are the perf-issue model
 
-Resolve the `perf-issue` role as step 1 of gb-agent's pipeline does. It defaults to `antigravity/gemini-4-neon`. This skill runs it at high effort unless the user names another effort. If you run on that model, skip to Goal. Otherwise start one T3 `delegate_task` with `isolation: "worktree"`, and pass the role's provider and model, with that effort, as target options. Use this brief, then report the task ID and stop:
+Resolve the `perf-issue` role as step 1 of gb-agent's pipeline does. It defaults to `antigravity/gemini-4-neon`. This skill doesn't fall back to the parent model. If the `perf-issue` model is unavailable, tell the user and stop. This skill runs it at high effort unless the user names another effort. If you run on that model, skip to Goal. Otherwise start one T3 `delegate_task` with `isolation: "worktree"`, and pass the role's provider and model, with that effort, as target options. Use this brief, then report the task ID and stop:
 
 ```text
 /gb-agent

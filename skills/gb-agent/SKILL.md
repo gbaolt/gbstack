@@ -42,7 +42,7 @@ A spawned agent may share its checkout with sibling subagents. Expect edits outs
 ### 1. Load config and boundaries
 
 1. Resolve role values from the first source that has them: a role table in your prompt, then `<repo>/.agents/gbstack-agents.md`, then the gbstack block in your instructions, then your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`). Fall back to built-in defaults (`bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; other roles: `inherit-parent`).
-   If the model for `frontend`, `backend`, `bug-fix`, or `perf-issue` is unavailable, run that role on `inherit-parent` and name the fallback in your report. Reviewer roles never fall back. gb-review escalates instead.
+   If a role's model is unavailable, run that role on `inherit-parent` and name the fallback in your report. The reviewer roles, `code-review` and `ui-review`, never fall back. gb-review escalates instead.
 2. Confirm the task, write scope, acceptance bar, and report target, as [Own only the steps you were given](#own-only-the-steps-you-were-given) describes.
 
 *Done when role-model routing, write scope, acceptance bar, and the steps you own are clear.*

@@ -23,7 +23,7 @@ Record the base branch, the `head` SHA, and the list of changed files. Reviewers
 
 ### 2. Resolve the reviewer models
 
-Resolve the `code-review` and `ui-review` roles as step 1 of [gb-agent's pipeline](../gb-agent/SKILL.md#1-load-config-and-boundaries) does.
+Resolve the `code-review` and `ui-review` roles as step 1 of [gb-agent's pipeline](../gb-agent/SKILL.md#1-load-config-and-boundaries) does. If a model you need is unavailable, return `needs-decision` instead of switching models.
 
 If your harness can't spawn subagents, as with a Claude Code subagent, stop here and return `review-pending`. No independent reviewer can run from here.
 

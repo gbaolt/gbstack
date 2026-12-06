@@ -4,13 +4,14 @@ import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
-const USAGE = `Usage: node wire-bytes.mjs <url> [--scenario <file.mjs>] [--runs <n>] [--quiet-ms <ms>] [--out <file.json>]
+const USAGE = `Usage: node wire-bytes.mjs <url> [--scenario <file.mjs>] [--runs <n>] [--quiet-ms <ms>] [--ignore <regex>] [--out <file.json>]
 
 Loads <url> in a fresh headless Chromium context per run, with an empty cache and
 service workers blocked, and counts the bytes every HTTP request sends and receives.
 A scenario module default-exports async (page, url) => {} and drives the user flow.
 Without one, the run loads <url>. After the scenario, the run waits until no request is
 in flight and none has started for --quiet-ms (default 1000), for at most 30 seconds.
+Requests whose URL matches --ignore are neither counted nor waited for.
 Playwright resolves from the current directory, so run this from the target repo.`;
 
 const CATEGORY_BY_RESOURCE_TYPE = {
@@ -24,20 +25,31 @@ const CATEGORY_BY_RESOURCE_TYPE = {
   media: "media",
 };
 
+const DRAIN_LIMIT_MS = 30_000;
+
 function parseArgs(argv) {
   const args = { runs: 3, quietMs: 1000 };
+  const valueFlags = { "--scenario": "scenario", "--runs": "runs", "--quiet-ms": "quietMs", "--ignore": "ignore", "--out": "out" };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
-    if (flag === "--scenario") args.scenario = argv[++i];
-    else if (flag === "--runs") args.runs = Number(argv[++i]);
-    else if (flag === "--quiet-ms") args.quietMs = Number(argv[++i]);
-    else if (flag === "--out") args.out = argv[++i];
-    else if (flag.startsWith("--")) throw new Error(`unknown flag ${flag}`);
-    else args.url = flag;
+    if (flag in valueFlags) {
+      const value = argv[++i];
+      if (value === undefined) throw new Error(`${flag} needs a value`);
+      args[valueFlags[flag]] = value;
+    } else if (flag.startsWith("--")) {
+      throw new Error(`unknown flag ${flag}`);
+    } else if (args.url) {
+      throw new Error(`unexpected argument ${flag}`);
+    } else {
+      args.url = flag;
+    }
   }
   if (!args.url) throw new Error("missing <url>");
+  args.runs = Number(args.runs);
+  args.quietMs = Number(args.quietMs);
   if (!Number.isInteger(args.runs) || args.runs < 1) throw new Error("--runs must be a positive integer");
   if (!Number.isFinite(args.quietMs) || args.quietMs < 0) throw new Error("--quiet-ms must be a non-negative number");
+  args.ignore = args.ignore ? new RegExp(args.ignore) : null;
   return args;
 }
 
@@ -71,41 +83,49 @@ function add(counts, sent, received) {
   counts.received += received;
 }
 
-const DRAIN_LIMIT_MS = 30_000;
-
-async function drain(network, quietMs) {
+async function drain(inFlight, lastEventAt, quietMs) {
   const deadline = Date.now() + DRAIN_LIMIT_MS;
   while (Date.now() < deadline) {
-    if (network.inFlight === 0 && Date.now() - network.lastEventAt >= quietMs) return;
+    if (inFlight.size === 0 && Date.now() - lastEventAt() >= quietMs) return;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }
 
-async function measureRun(browser, url, scenario, quietMs) {
+async function measureRun(browser, url, scenario, { quietMs, ignore }) {
   const context = await browser.newContext({ serviceWorkers: "block" });
+  const inFlight = new Set();
   const pending = [];
-  const network = { inFlight: 0, lastEventAt: Date.now() };
+  const failedUrls = [];
+  let lastEvent = Date.now();
   let webSockets = 0;
-  let failedRequests = 0;
-  const settle = () => {
-    network.inFlight -= 1;
-    network.lastEventAt = Date.now();
+  let ignoredRequests = 0;
+
+  const tracked = (request) => !ignore?.test(request.url());
+  const settle = (request) => {
+    inFlight.delete(request);
+    lastEvent = Date.now();
   };
 
-  context.on("request", () => {
-    network.inFlight += 1;
-    network.lastEventAt = Date.now();
+  context.on("page", (page) => page.on("websocket", () => webSockets++));
+  context.on("request", (request) => {
+    if (!tracked(request)) {
+      ignoredRequests++;
+      return;
+    }
+    inFlight.add(request);
+    lastEvent = Date.now();
   });
-  context.on("requestfailed", () => {
-    failedRequests++;
-    settle();
+  context.on("requestfailed", (request) => {
+    if (!tracked(request)) return;
+    failedUrls.push(request.url());
+    settle(request);
   });
-  const page = await context.newPage();
-  page.on("websocket", () => webSockets++);
   context.on("requestfinished", (request) => {
-    settle();
+    if (!tracked(request)) return;
+    settle(request);
     pending.push(
       request.sizes().then((sizes) => ({
+        url: request.url(),
         category: CATEGORY_BY_RESOURCE_TYPE[request.resourceType()] ?? "other",
         sent: sizes.requestHeadersSize + sizes.requestBodySize,
         received: sizes.responseHeadersSize + sizes.responseBodySize,
@@ -113,19 +133,38 @@ async function measureRun(browser, url, scenario, quietMs) {
     );
   });
 
+  const page = await context.newPage();
   await scenario(page, url);
-  await drain(network, quietMs);
-  const unfinishedRequests = network.inFlight;
+  await drain(inFlight, () => lastEvent, quietMs);
+  const unfinishedUrls = [...inFlight].map((request) => request.url());
+  const settled = await Promise.allSettled(pending);
   await context.close();
-  const finished = await Promise.all(pending);
 
   const total = emptyCounts();
   const byCategory = {};
-  for (const { category, sent, received } of finished) {
+  let unmeasuredRequests = 0;
+  for (const result of settled) {
+    if (result.status === "rejected") {
+      unmeasuredRequests++;
+      continue;
+    }
+    const { category, sent, received } = result.value;
     add(total, sent, received);
     add((byCategory[category] ??= emptyCounts()), sent, received);
   }
-  return { total: { ...total, bytes: total.sent + total.received }, byCategory, webSockets, failedRequests, unfinishedRequests };
+  return {
+    total: { ...total, bytes: total.sent + total.received },
+    byCategory,
+    failedUrls,
+    unfinishedUrls,
+    unmeasuredRequests,
+    ignoredRequests,
+    webSockets,
+  };
+}
+
+function sum(samples, pick) {
+  return samples.reduce((acc, sample) => acc + pick(sample), 0);
 }
 
 async function main() {
@@ -135,7 +174,7 @@ async function main() {
   const browser = await chromium.launch();
   const samples = [];
   try {
-    for (let i = 0; i < args.runs; i++) samples.push(await measureRun(browser, args.url, scenario, args.quietMs));
+    for (let i = 0; i < args.runs; i++) samples.push(await measureRun(browser, args.url, scenario, args));
   } finally {
     await browser.close();
   }
@@ -144,12 +183,17 @@ async function main() {
   const medianBytes = totals[Math.floor(totals.length / 2)];
   const report = {
     url: args.url,
-    scenario: args.scenario ?? "load and wait for network idle",
+    scenario: args.scenario ?? "load the url",
     runs: args.runs,
     medianBytes,
     spreadBytes: totals[totals.length - 1] - totals[0],
+    failedRequests: sum(samples, (s) => s.failedUrls.length),
+    unfinishedRequests: sum(samples, (s) => s.unfinishedUrls.length),
+    unmeasuredRequests: sum(samples, (s) => s.unmeasuredRequests),
+    ignoredRequests: sum(samples, (s) => s.ignoredRequests),
+    webSockets: sum(samples, (s) => s.webSockets),
     medianRun: samples.find((s) => s.total.bytes === medianBytes),
-    samples: samples.map((s) => s.total),
+    samples,
   };
 
   const json = JSON.stringify(report, null, 2);

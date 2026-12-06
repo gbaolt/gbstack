@@ -45,7 +45,7 @@ In this section, you set the model for each role and run one task from a prompt 
 1. Install gbstack with one of the commands in [Installation](#installation).
 2. In a T3 Code thread, run `/setup-gbstack`.
 
-   It lists the providers and models T3 Code can reach, and it asks which model and effort each role uses. It writes your answers to `gbstack/gbstack-agents.md` in the harness's home directory: `~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`. It also copies the gbstack writing rules there as `unslop.md`. After you confirm, it loads both files into the harness's `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md`.
+   It lists the providers and models T3 Code can reach, and it asks which model and effort each role uses. It writes your answers to `gbstack/gbstack-agents.md` in the harness's home directory. After you confirm, it loads both files into the harness's `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md`.
 
    To set roles for one repository only, pick the project scope. It writes `<repo>/.agents/gbstack-agents.md`, which overrides the user config in that repository for every harness.
 3. Give `/gb-agent` a small task:
@@ -58,7 +58,7 @@ In this section, you set the model for each role and run one task from a prompt 
 
 Each harness keeps its own config, so run `/setup-gbstack` once in each harness you use. Run it again after you update gbstack, so the `unslop.md` copy picks up the new rules.
 
-If you skip `/setup-gbstack`, the skills use built-in defaults. Leads run on Claude Opus 5.5 at medium effort. The `bug-fix`, `perf-issue`, and `ui-review` roles run on `antigravity/gemini-4-neon` at medium effort. Every other role runs on the parent thread's model, and auto-merge stays off.
+If you skip `/setup-gbstack`, the skills use built-in defaults.
 
 Two skills need other plugins:
 

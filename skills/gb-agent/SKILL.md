@@ -42,6 +42,7 @@ A spawned agent may share its checkout with sibling subagents. Expect edits outs
 ### 1. Load config and boundaries
 
 1. Resolve role values from the first source that has them: a role table in your prompt, then `<repo>/.agents/gbstack-agents.md`, then the gbstack block in your instructions, then your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`). Fall back to built-in defaults (`bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; other roles: `inherit-parent`).
+   If the model for `frontend`, `backend`, `bug-fix`, or `perf-issue` is unavailable, run that role on `inherit-parent` and name the fallback in your report. Reviewer roles never fall back. gb-review escalates instead.
 2. Confirm the task, write scope, acceptance bar, and report target, as [Own only the steps you were given](#own-only-the-steps-you-were-given) describes.
 
 *Done when role-model routing, write scope, acceptance bar, and the steps you own are clear.*
@@ -74,6 +75,7 @@ Send the report to your report target. It holds:
 - `status`: `done`, `blocked`, `needs-decision`, or `review-pending`.
 - What changed for the user, and the files you changed.
 - Each check you ran, with its output.
+- Each role that fell back to `inherit-parent`, and the model it replaced.
 - The branch and `head` SHA if you owned Commit or Push, and the PR URL if you owned PR.
 - The review verdicts and your `confidence` (`high`, `medium`, or `low`) if you owned Review.
 - Anything you could not verify, and open questions.
@@ -84,7 +86,7 @@ When solo, run [`references/merge.md`](references/merge.md) only when the user e
 
 ## Spawn gb-agent subagents for code
 
-Route implementation to the `frontend`, `backend`, `bug-fix`, and `perf-issue` roles as gb-agent subagents. Pick the transport by the role's provider:
+When Implement decides to delegate, route the work to the `frontend`, `backend`, `bug-fix`, and `perf-issue` roles as gb-agent subagents. Pick the transport by the role's provider:
 
 - **Same provider, in Claude Code**: spawn the `gbstack:gb-agent` agent with the role's model. If that agent is not installed, spawn a general-purpose subagent with the brief below.
 - **Different provider**: call T3 `delegate_task` with the role's provider, model, and options.

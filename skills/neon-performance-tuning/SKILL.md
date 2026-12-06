@@ -38,7 +38,7 @@ The screenshots come from one extra run that is not measured, so they never chan
 ## Each PR body has
 
 - A before and after table of bytes per category and in total, from five runs each, with the change in percent.
-- Before and after screenshots of every page the scenario visits, so a reviewer can see the app still looks right. Commit them to an orphan `perf-screenshots` branch, checked out in its own worktree, under `<pr-branch>/before/` and `<pr-branch>/after/`. Fetch and rebase before you push, since parallel work pushes there too. Embed each one as `https://github.com/<owner>/<repo>/blob/perf-screenshots/<path>?raw=true`.
+- Before and after screenshots of every page the scenario visits, so a reviewer can see the app still looks right. Commit them to an orphan `perf-screenshots` branch, checked out in its own worktree, under `<pr-branch>/before/` and `<pr-branch>/after/`. Fetch and rebase before you push, since parallel work pushes there too. Embed each one by the host's raw file URL for that path, such as `https://github.com/<owner>/<repo>/blob/perf-screenshots/<path>?raw=true` on GitHub or `https://gitlab.com/<group>/<project>/-/raw/perf-screenshots/<path>` on GitLab.
 - The command that reproduces the numbers.
 - The tests you ran and their result, and the review verdict.
 

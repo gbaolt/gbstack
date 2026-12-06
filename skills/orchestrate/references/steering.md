@@ -19,7 +19,7 @@ Send a targeted `t3_thread_send` steer to affected running leads whenever:
 
 | Callback state | Coordinator action |
 | --- | --- |
-| `done`, `high` confidence, clean reviews | Accept and update ledger. If `auto-merge` is enabled and CI is green, read `../gb-agent/references/merge.md` to land the PR and launch Wave 2+ from `origin/<default>`. Otherwise leave open for human merge and launch Wave 2+ stacked on the upstream branch. |
+| `done`, `high` confidence, clean reviews | Accept and update ledger. If `auto-merge` is enabled and CI is green, read `../../gb-agent/references/merge.md` to land the PR and launch Wave 2+ from `origin/<default>`. Otherwise leave open for human merge and launch Wave 2+ stacked on the upstream branch. |
 | `medium` confidence, partial verification, or fixable review gap | Inspect with `t3_thread_read` if needed. Send concrete fixes via `t3_thread_send` and increment the thread's steer count. |
 | No new progress after a steer, repeated blocker, `low` confidence, `blocked`, or `needs-decision` | Stop steering that thread and escalate to the user with the verbatim thread `link`, concrete blockers, and options. Keep unaffected threads running. |
 

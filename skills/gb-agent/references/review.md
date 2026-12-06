@@ -14,4 +14,4 @@ When the gate was `council`, put gb-review's `## Council review` score table in 
 - **Cap: 2 fix rounds.** If blocking findings remain after 2 rounds, stop and report `blocked` with the exact findings.
 - Once gb-review returns `PASS`, send the report as `SKILL.md` step 4 describes.
 
-*Done when gb-review returns `PASS` on the reviewed `head` SHA and the report reaches its target.*
+*Done when gb-review returns `PASS` on the reviewed `head` SHA, or on the working-tree diff when you don't own Commit, and the report reaches its target.*

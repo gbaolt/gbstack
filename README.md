@@ -40,12 +40,12 @@ npx skills add gbaolt/gbstack
 
 In this section, you set the model for each role and run one task from a prompt to a reviewed PR.
 
-`/gb-agent`, `/gb-review`, and `/ui-review` run in any harness. A role that runs on another provider needs T3 Code's `delegate_task`, so run gbstack in T3 Code to use every role. `/orchestrate`, `/orchestrate-poteto`, `/teamwork`, and `council` start their agents as T3 Code threads and delegates, so they don't run outside T3 Code.
+`/gb-agent`, `/gb-review`, and `/ui-review` run in any harness. A role that runs on another provider needs T3 Code's `delegate_task`, so run gbstack in T3 Code to use every role. `/orchestrate`, `/orchestrate-poteto`, `/teamwork`, and `council` start their agents as T3 Code threads and delegates, so they don't run outside T3 Code. With the default roles, bug fixes, perf issues, UI reviews, and council reviews also need T3 Code.
 
 1. Install gbstack with one of the commands in [Installation](#installation).
 2. In a T3 Code thread, run `/setup-gbstack`.
 
-   It lists the providers and models T3 Code can reach, and it asks which model and effort each role uses. It writes your answers to `gbstack/gbstack-agents.md` in the harness's home directory: `~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`. After you confirm, it loads that file and the gbstack writing rules into the harness's `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md`.
+   It lists the providers and models T3 Code can reach, and it asks which model and effort each role uses. It writes your answers to `gbstack/gbstack-agents.md` in the harness's home directory: `~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`. It also copies the gbstack writing rules there as `unslop.md`. After you confirm, it loads both files into the harness's `CLAUDE.md`, `AGENTS.md`, or `GEMINI.md`.
 
    To set roles for one repository only, pick the project scope. It writes `<repo>/.agents/gbstack-agents.md`, which overrides the user config in that repository for every harness.
 3. Give `/gb-agent` a small task:
@@ -56,7 +56,7 @@ In this section, you set the model for each role and run one task from a prompt 
 
    The agent classifies the task as a bug fix and reproduces the failure before it edits anything. It verifies the fix, commits, pushes, opens a PR, and runs `/gb-review` on it. Its last message is a report with the status, each check it ran with the output, the PR URL, and the review verdict.
 
-Each harness keeps its own config, so run `/setup-gbstack` once in each harness you use. Run it again after you update gbstack, so the copy of the writing rules stays current.
+Each harness keeps its own config, so run `/setup-gbstack` once in each harness you use. Run it again after you update gbstack, so the `unslop.md` copy picks up the new rules.
 
 If you skip `/setup-gbstack`, the skills use built-in defaults. Leads run on Claude Opus 5.5 at medium effort. The `bug-fix`, `perf-issue`, and `ui-review` roles run on `antigravity/gemini-4-neon` at medium effort. Every other role runs on the parent thread's model, and auto-merge stays off.
 
@@ -137,7 +137,7 @@ Use `/teamwork` when the parts can't ship as independent PRs. Each specialist ow
 
 Pass a PR number, a branch name, or nothing to review the current branch. Two read-only reviewers run in parallel. One checks correctness and security, and the other checks structure against `engineering-principles`. A change that touches UI also gets `/ui-review`. The reviewers never edit files. You get one `PASS` or `BLOCK` verdict, and each finding has a `file:line` and a fix.
 
-For a high-risk change, such as auth, a data migration, or a public API break, gb-review runs `council` in place of the two reviewers.
+For a change that adds an unexpected high-risk boundary, such as auth, a data migration, or a public API break, gb-review runs `council` in place of the two reviewers.
 
 ### Review a UI in a browser
 

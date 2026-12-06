@@ -55,7 +55,7 @@ If a reviewer can't start or never reports, return `needs-decision`. Never write
 2. Check each finding against the code before you keep it. Drop a finding the code doesn't support, and record why.
 3. Return `BLOCK` if any blocking finding holds. Otherwise return `PASS`.
 
-*Done when every reviewer has reported and each finding is kept or dropped with a reason.*
+*Done when every reviewer has reported and each finding is kept or dropped with a reason, or you returned `needs-decision`.*
 
 ## Report
 

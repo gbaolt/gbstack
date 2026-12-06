@@ -31,7 +31,7 @@ Never inflate priority. Trace every candidate issue end-to-end until you have co
 
 ## PR discussion check (after audit)
 
-After completing your fresh-eyes audit, if you have medium-to-high findings and a PR exists for this branch, read the PR's review threads and comments, as `../../gb-agent/references/pr-tools.md` describes, for review bot or human comments. Evaluate any valid issues they caught that you missed and explicitly label them as sourced from PR discussion.
+After completing your fresh-eyes audit, if you have medium-to-high findings and a PR exists for this branch, read the PR's review threads and comments, as the "Pick the PR tool for the host" section of `../../gb-agent/references/pr.md` describes, for review bot or human comments. Evaluate any valid issues they caught that you missed and explicitly label them as sourced from PR discussion.
 
 ## Critical rules
 

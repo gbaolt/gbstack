@@ -176,7 +176,7 @@ async function measureRun(browser, url, scenario, { quietMs, ignore }) {
   await scenario(page, url, async () => {
     if (settled) settled = await drain(network, quietMs);
   });
-  settled = (await drain(network, quietMs)) && settled;
+  if (settled) settled = await drain(network, quietMs);
   const unfinishedUrls = [...network.inFlight].map((request) => request.url());
   const sizes = await Promise.all(network.pending);
   await context.close();

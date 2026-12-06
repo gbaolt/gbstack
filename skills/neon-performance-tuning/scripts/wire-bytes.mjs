@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
-const USAGE = `Usage: node wire-bytes.mjs <url> [--scenario <file.mjs>] [--runs <n>] [--quiet-ms <ms>] [--ignore <regex>] [--out <file.json>]
+const USAGE = `Usage: node wire-bytes.mjs <url> [--scenario <file.mjs>] [--runs <n>] [--quiet-ms <ms>] [--ignore <regex>] [--screenshot <file.png>] [--out <file.json>]
 
 Loads <url> in a fresh headless Chromium context per run, with an empty cache and
 service workers blocked, and counts the bytes every HTTP request sends and receives.
@@ -12,6 +12,7 @@ A scenario module default-exports async (page, url) => {} and drives the user fl
 Without one, the run loads <url>. After the scenario, the run waits until no request is
 in flight and none has started for --quiet-ms (default 1000), for at most 30 seconds.
 Requests whose URL matches --ignore are neither counted nor waited for.
+--screenshot saves a full-page screenshot of the first run once the network is quiet.
 Playwright resolves from the current directory, so run this from the target repo.`;
 
 const CATEGORY_BY_RESOURCE_TYPE = {
@@ -29,7 +30,7 @@ const DRAIN_LIMIT_MS = 30_000;
 
 function parseArgs(argv) {
   const args = { runs: 3, quietMs: 1000 };
-  const valueFlags = { "--scenario": "scenario", "--runs": "runs", "--quiet-ms": "quietMs", "--ignore": "ignore", "--out": "out" };
+  const valueFlags = { "--scenario": "scenario", "--runs": "runs", "--quiet-ms": "quietMs", "--ignore": "ignore", "--screenshot": "screenshot", "--out": "out" };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     if (flag in valueFlags) {
@@ -91,7 +92,7 @@ async function drain(inFlight, lastEventAt, quietMs) {
   }
 }
 
-async function measureRun(browser, url, scenario, { quietMs, ignore }) {
+async function measureRun(browser, url, scenario, { quietMs, ignore, screenshot }) {
   const context = await browser.newContext({ serviceWorkers: "block" });
   const inFlight = new Set();
   const pending = [];
@@ -136,6 +137,7 @@ async function measureRun(browser, url, scenario, { quietMs, ignore }) {
   const page = await context.newPage();
   await scenario(page, url);
   await drain(inFlight, () => lastEvent, quietMs);
+  if (screenshot) await page.screenshot({ path: screenshot, fullPage: true });
   const unfinishedUrls = [...inFlight].map((request) => request.url());
   const settled = await Promise.allSettled(pending);
   await context.close();
@@ -174,7 +176,7 @@ async function main() {
   const browser = await chromium.launch();
   const samples = [];
   try {
-    for (let i = 0; i < args.runs; i++) samples.push(await measureRun(browser, args.url, scenario, args));
+    for (let i = 0; i < args.runs; i++) samples.push(await measureRun(browser, args.url, scenario, { ...args, screenshot: i === 0 ? args.screenshot : undefined }));
   } finally {
     await browser.close();
   }

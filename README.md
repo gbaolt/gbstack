@@ -117,7 +117,7 @@ The reviewer opens the page in a real browser, captures desktop and mobile scree
 /neon-performance-tuning
 ```
 
-The coordinator builds the app for production, measures a scripted user flow with `scripts/wire-bytes.mjs`, and opens a baseline PR. It then starts one `perf-issue` worker per heavy category, such as scripts, images, or API payloads. It re-measures each worker's change itself and opens one PR per accepted win. It stops at a 50% cut, after a round with no win, or after three rounds. It never merges.
+The skill hands the goal to the `perf-issue` model, `gemini-4-neon` by default, which decides how to cut the bytes by at least 50%. Each win gets its own PR with a before and after byte table from `scripts/wire-bytes.mjs`, before and after screenshots, and the command that reproduces the numbers. It never merges.
 
 ### Clean up code comments
 
@@ -137,7 +137,7 @@ Run `/setup-gbstack` again in the same harness. It loads the current file and le
 | ---------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
 | [gb-agent](./skills/gb-agent/SKILL.md)                     | Model-invoked | Runs a task end to end as the lead engineer, from triage to merged PR.                                  |
 | [engineering-principles](./skills/engineering-principles/SKILL.md) | User-invoked | Lists the code principles that gb-agent leads, delegates, and reviewers apply. Run it to load them into any session. |
-| [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Runs a swarm of `perf-issue` workers to cut the bytes an app sends and receives by at least 50%, with one PR per accepted win. |
+| [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Hands the `perf-issue` model a goal of cutting the bytes an app sends and receives by at least 50%, with one benchmarked PR per win. |
 | [orchestrate](./skills/orchestrate/SKILL.md)               | User-invoked  | Splits a large task into parallel PRs, each built by its own agent in a separate worktree.              |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked  | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`.                                     |
 | [teamwork](./skills/teamwork/SKILL.md)                     | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other.                     |

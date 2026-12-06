@@ -1,6 +1,6 @@
 # Step 7: PR
 
-Open a ready-for-review pull request (skip only if the kickoff explicitly marked the task local-only or research-only).
+Open a ready-for-review pull request. Skip this step when the task shape is research only or the brief marks the task local-only.
 
 1. Confirm the target base branch:
    - Wave 1 / independent PR: target the repo's default branch.
@@ -10,6 +10,6 @@ Open a ready-for-review pull request (skip only if the kickoff explicitly marked
    - **What changed**: concise bullet list of concrete changes.
    - **Verification**: exact commands run and observed results.
 3. Link the PR if a PR-linking tool is available, and record the PR URL for the callback.
-4. Never merge or enable auto-merge inside the lead thread — the orchestrator owns any auto-merge decision.
+4. Never merge or enable auto-merge. The user decides merges, or the orchestrator does when one launched you.
 
 *Done when a ready-for-review PR exists on the correct base branch and its URL is recorded.*

@@ -4,7 +4,7 @@
 
 ## Installation
 
-Install the full plugin in Claude Code, Codex, or Antigravity to get all skills, the delegate and reviewer agents, and the `/gb-agent` activation hook.
+Install the full plugin in Claude Code, Codex, or Antigravity to get all skills, the `gb-agent` and reviewer agents, and the `/gb-agent` activation hook.
 
 ### Claude Code
 
@@ -77,6 +77,20 @@ Pick the skill by the shape of the task. One task with one PR goes to `/gb-agent
 
 The lead works in the current checkout. It stops to ask only before an irreversible action, such as a force-push to a shared branch, a deploy, or a data deletion.
 
+The task shape decides which steps run. A research-only question ends with a cited answer and no commit. A bug fix starts with a reproduction, and a perf issue starts with a baseline number.
+
+### Spawn gb-agent from another agent
+
+Any session or skill can spawn the `gbstack:gb-agent` agent, with or without a `/gb-agent` lead above it. Give it a brief that names the task. The brief can also name the write scope, the acceptance bar, the steps it owns, and where to send the report:
+
+```text
+Task: make the date parser accept ISO week dates
+Write scope: src/parser/
+Steps you own: Triage through Commit
+```
+
+With no steps named, the agent triages, investigates, implements, and verifies. It then hands back the uncommitted diff with its check output. It never runs a step the brief didn't grant. If it owns Review but can't spawn reviewers, it reports `review-pending` instead of approving its own work.
+
 ### Split a large task into parallel PRs
 
 ```text
@@ -135,8 +149,8 @@ Run `/setup-gbstack` again in the same harness. It loads the current file and le
 
 | Skill                                                      | Invocation    | What it does                                                                                            |
 | ---------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
-| [gb-agent](./skills/gb-agent/SKILL.md)                     | Model-invoked | Runs a task end to end as the lead engineer, from triage to merged PR.                                  |
-| [engineering-principles](./skills/engineering-principles/SKILL.md) | User-invoked | Lists the code principles that gb-agent leads, delegates, and reviewers apply. Run it to load them into any session. |
+| [gb-agent](./skills/gb-agent/SKILL.md)                     | Model-invoked | Runs a task from triage to a reviewed PR, or runs only the steps a parent's brief grants.               |
+| [engineering-principles](./skills/engineering-principles/SKILL.md) | User-invoked | Lists the code principles that gb-agent and its reviewers apply. Run it to load them into any session. |
 | [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Hands the `perf-issue` model, at high effort, a goal of cutting the bytes an app sends and receives by at least 50%, with one benchmarked PR per win. |
 | [orchestrate](./skills/orchestrate/SKILL.md)               | User-invoked  | Splits a large task into parallel PRs, each built by its own agent in a separate worktree.              |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked  | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`.                                     |

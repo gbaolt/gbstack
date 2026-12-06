@@ -2,6 +2,8 @@
 
 Run independent reviews before reporting `done`. Never self-approve.
 
+If your harness can't spawn subagents, as with a Claude Code subagent, no independent reviewer can run from here. Report `review-pending` with the branch, `head` SHA, and Verify output, and let your parent run the review.
+
 ## 1. Independent code review (`dual-lens` or `council`)
 
 Choose the code-review path based on the kickoff `Review gate` and branch risk:
@@ -15,18 +17,18 @@ Choose the code-review path based on the kickoff `Review gate` and branch risk:
 
 - **High-stakes (`council`)**:
   - Run `skills/council/SKILL.md` **instead of** the `dual-lens` pass when the kickoff flags `Review gate: council`, the user asks for `council`, or the branch introduces an unexpected high-risk boundary (auth/security, data migration, public API break) or hits a design deadlock.
-  - Follow `council`'s three-provider flagship rule and PR `## Council review` score table. If fewer than three providers are available in `orchestrator_capabilities`, report `needs-decision` to the coordinator (or ask the user in a solo session) instead of silently downgrading.
+  - Follow `council`'s three-provider flagship rule and PR `## Council review` score table. If fewer than three providers are available in `orchestrator_capabilities`, report `needs-decision` to your report target instead of silently downgrading. When you run solo, ask the user.
 
 ## 2. UI review (when the PR touches UI)
 
 If the PR modifies UI (components, pages, styles, layout, motion, or interactions):
-1. Delegate `/ui-review` via `delegate_task` (or the `gbstack:ui-reviewer` plugin agent when running on the `ui-review` model) using the `ui-review` role model (default `antigravity/gemini-4-neon` at `medium` effort; if unavailable, report `needs-decision` to the orchestrator rather than switching models silently).
+1. Delegate `/ui-review` via `delegate_task` (or the `gbstack:ui-reviewer` plugin agent when running on the `ui-review` model) using the `ui-review` role model (default `antigravity/gemini-4-neon` at `medium` effort; if unavailable, report `needs-decision` to your report target rather than switching models silently).
 2. If `/ui-review` or its companion skills (`design-taste-frontend`, `emil-design-eng`) are not installed, run an independent read-only UI reviewer that checks layout, overflow, contrast, responsive viewports, keyboard focus, and interactive states in a live browser if available (or marks the verdict `degraded: static-only` when no runnable app is available).
 
 ## 3. Fix loop and gate
 
 - Fix every blocking finding from code review and UI review, re-run verification (`verify.md`), commit, push, and re-check with fresh independent reviewer(s).
-- **Cap: 2 internal fix rounds.** If blocking findings remain after 2 rounds, or if no independent reviewer can run, stop and report `blocked` to the orchestrator with the exact findings.
-- Once all reviewers pass with no unresolved blockers, send the required callback to the orchestrator via `t3_thread_send`.
+- **Cap: 2 internal fix rounds.** If blocking findings remain after 2 rounds, or if you can spawn subagents but no independent reviewer can run, stop and report `blocked` with the exact findings.
+- Once all reviewers pass with no unresolved blockers, send the report as `SKILL.md` step 4 describes.
 
-*Done when independent code review (and UI review if applicable) return clean verdicts on the pushed `HEAD` SHA and the orchestrator callback is sent.*
+*Done when independent code review (and UI review if applicable) return clean verdicts on the pushed `HEAD` SHA and the report reaches its target.*

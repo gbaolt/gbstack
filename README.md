@@ -137,7 +137,7 @@ Run `/setup-gbstack` again in the same harness. It loads the current file and le
 | ---------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
 | [gb-agent](./skills/gb-agent/SKILL.md)                     | Model-invoked | Runs a task end to end as the lead engineer, from triage to merged PR.                                  |
 | [engineering-principles](./skills/engineering-principles/SKILL.md) | User-invoked | Lists the code principles that gb-agent leads, delegates, and reviewers apply. Run it to load them into any session. |
-| [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Hands the `perf-issue` model a goal of cutting the bytes an app sends and receives by at least 50%, with one benchmarked PR per win. |
+| [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Hands the `perf-issue` model, at high effort, a goal of cutting the bytes an app sends and receives by at least 50%, with one benchmarked PR per win. |
 | [orchestrate](./skills/orchestrate/SKILL.md)               | User-invoked  | Splits a large task into parallel PRs, each built by its own agent in a separate worktree.              |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked  | Same as `orchestrate`, but each agent runs pstack's `/poteto-mode`.                                     |
 | [teamwork](./skills/teamwork/SKILL.md)                     | Model-invoked | Puts several specialist agents on one shared goal and lets them message each other.                     |

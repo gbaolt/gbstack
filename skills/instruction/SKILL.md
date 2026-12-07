@@ -1,9 +1,9 @@
 ---
-name: gbstack-help
-description: Answer questions about gbstack setup, role-model routing, and choosing the right gbstack skill for a task. Read-only router for users and agents. Use for /gbstack-help or when an agent or user asks how gbstack works.
+name: instruction
+description: Answer questions about gbstack setup, role-model routing, and choosing the right gbstack skill for a task. Read-only router for users and agents. Use for /instruction or when an agent or user asks how gbstack works.
 ---
 
-# GBStack help
+# Instruction
 
 Answer questions about gbstack, cite the source skill file, and give one example command or prompt. Do not start the task itself.
 
@@ -35,7 +35,7 @@ Check only the files that matter for the question:
 | Load gbstack's engineering principles into a session | [`/engineering-principles`](../engineering-principles/SKILL.md) | User-invoked |
 | Remove stale or redundant code comments and add a lint rule | [`/audit-comments`](../audit-comments/SKILL.md) | Model-invoked |
 | Configure per-role provider, model, effort, and auto-merge defaults | [`/setup-gbstack`](../setup-gbstack/SKILL.md) | Model-invoked |
-| Ask how gbstack works or which skill fits a task | `/gbstack-help` | Model-invoked |
+| Ask how gbstack works or which skill fits a task | `/instruction` | Model-invoked |
 
 If a skill directory next to this one is missing from the table, read its `SKILL.md` frontmatter and route from its description.
 

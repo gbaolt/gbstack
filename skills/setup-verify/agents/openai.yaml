@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup verify"
+  short_description: "Generate a project-local verify skill and scripts once per repo"
+policy:
+  allow_implicit_invocation: false

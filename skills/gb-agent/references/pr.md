@@ -1,9 +1,26 @@
-# Step 7: PR
+# Step 5: Commit, Push, and PR
 
-Open a ready-for-review pull request.
+Skip Push and PR when your prompt marks the task local-only.
+
+## 1. Commit
+
+1. Confirm you are on a feature branch, never the default branch. Create a feature branch first if needed.
+2. Inspect `git status` and `git diff` to ensure no stray files, temporary artifacts, secrets, or unrelated edits are staged.
+3. Stage only files inside this PR's write scope.
+4. Write concise, declarative commit messages explaining **why** the change exists and what changed (follow the repo's commit convention if one exists).
+5. Confirm `git status` is clean after committing.
+
+## 2. Push
+
+1. Confirm you are on a dedicated feature branch (never push directly to the default branch).
+2. Push with upstream tracking: `git push -u origin <branch>`.
+3. If the branch already exists remotely and was rebased during a fix round, use `--force-with-lease` only on your own feature branch; never force-push to shared or default branches.
+4. Record the pushed `branch` name and `head` commit SHA (`git rev-parse HEAD`) for the PR and the report.
+
+## 3. Open or update the PR
 
 1. Confirm the target base branch:
-   - Wave 1 / independent PR: target the repo's default branch.
+   - Wave 1 or independent PR: target the repo's default branch.
    - Wave 2+ stacked PR: target the upstream Wave 1 branch and note the stack dependency (`Stacked on <parent PR URL> / <upstream-branch>`) at the top of the PR body.
 2. Open or update the PR with the tool that [Pick the PR tool for the host](#pick-the-pr-tool-for-the-host) chooses. Give it a concise, high-signal description:
    - **Why**: one-sentence user goal.
@@ -12,7 +29,7 @@ Open a ready-for-review pull request.
 3. Link the PR if a PR-linking tool is available, and record the PR URL for the report.
 4. Never merge or enable auto-merge. The user decides merges, or the orchestrator does when one launched you.
 
-*Done when a ready-for-review PR exists on the correct base branch and its URL is recorded.*
+*Done when all intended changes are committed, pushed, and opened as a ready-for-review PR on the right base branch with its URL and `head` SHA recorded.*
 
 ## Pick the PR tool for the host
 

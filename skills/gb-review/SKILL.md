@@ -7,7 +7,7 @@ description: Independent read-only review of a PR, a branch, or the current diff
 
 Run independent reviewers on a change and merge their reports into one verdict. You coordinate the review. You never edit files, and you never approve a change you didn't have reviewed.
 
-**Required first action**: Read [`../engineering-principles/SKILL.md`](../engineering-principles/SKILL.md) and [`../gb-agent/references/unslop.md`](../gb-agent/references/unslop.md). Apply `unslop.md` to every brief and to the final report.
+**Required first action**: Read [`../engineering-principles/SKILL.md`](../engineering-principles/SKILL.md). Read [`../gb-agent/references/unslop.md`](../gb-agent/references/unslop.md) only if the gbstack writing rules are not already loaded in your instructions. Apply `unslop.md` to every brief and to the final report.
 
 ## Steps
 
@@ -29,17 +29,19 @@ If your harness can't spawn subagents, as with a Claude Code subagent, stop here
 
 ### 3. Pick the review gate
 
-- **`dual-lens`** is the default.
-- **`council`** replaces `dual-lens` when the caller passes `Review gate: council` or the user asks for `council`. It also replaces it when the change adds an unexpected high-risk boundary, such as auth, a data migration, or a public API break. Run the review part of [`../council/SKILL.md`](../council/SKILL.md) with its three-provider rule. Skip its edits, its fix rounds, and its PR description update, and return its `## Council review` score table in your report. If fewer than three providers are available in `orchestrator_capabilities`, return `needs-decision` instead of running fewer.
+- **`single-pass`**: Tier 1 diffs (2 or fewer files, 100 or fewer changed lines, and no auth, security, migration, public API, or UI changes).
+- **`dual-lens`**: default for Tier 2 and Tier 3 diffs.
+- **`council`**: replaces `dual-lens` when requested or when the change adds a high-risk boundary (auth, data migration, public API break). Run the review part of [`../council/SKILL.md`](../council/SKILL.md) with three providers, skip its edits and PR update, and return `## Council review`. Return `needs-decision` if fewer than three providers exist.
 
 ### 4. Run the code reviewers
 
-For `dual-lens`, start two read-only reviewers in the same turn on the `code-review` model. Pick the transport as gb-agent's [spawn section](../gb-agent/SKILL.md#spawn-gb-agent-subagents-for-code) does, but use the `gbstack:quality-reviewer` agent where it would use `gbstack:gb-agent`. Give each reviewer the target from step 1 and one lens:
+Pick the transport per gb-agent's [spawn section](../gb-agent/SKILL.md#spawn-gb-agent-subagents-for-code), using `gbstack:quality-reviewer` instead of `gbstack:gb-agent`. Pass absolute rubric paths, plus any locked spec or PR slice from the caller so reviewers check spec compliance and respect non-goals.
 
-- **`lens: correctness`.** It reads [`references/review-correctness.md`](references/review-correctness.md) and `unslop.md`, then audits bugs, security, breaking changes, and devex regressions.
-- **`lens: quality`.** It reads [`references/review-quality.md`](references/review-quality.md), `../engineering-principles/SKILL.md`, and `unslop.md`, then audits structure and maintainability.
-
-Pass each path as an absolute path.
+- **`single-pass`**: one reviewer on `code-review` with no lens specified, reading both [`references/review-correctness.md`](references/review-correctness.md) and [`references/review-quality.md`](references/review-quality.md) plus `../engineering-principles/SKILL.md`.
+- **`dual-lens`**: two parallel reviewers on `code-review`:
+  - **`lens: correctness`**: [`references/review-correctness.md`](references/review-correctness.md) (bugs, security, breaking changes, devex regressions).
+  - **`lens: quality`**: [`references/review-quality.md`](references/review-quality.md) and `../engineering-principles/SKILL.md` (structure and maintainability).
+- **Round 2 targeted re-review**: when the caller passes `Re-review lens: correctness` or `quality` after a focused fix inside the original finding files, run only that blocking lens.
 
 ### 5. Run the UI reviewer when the change touches UI
 

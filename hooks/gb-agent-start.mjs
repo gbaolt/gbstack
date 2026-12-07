@@ -21,41 +21,58 @@ function parseInput(raw) {
   }
 }
 
-function isGbAgentInvocation(payload) {
-  const skillName =
+function detectInvocation(payload) {
+  const skillName = String(
     payload?.tool_input?.skill ??
-    payload?.toolInput?.skill ??
-    payload?.skill ??
-    "";
-  if (typeof skillName === "string" && /(^|:)gb-agent$/i.test(skillName.trim())) {
-    return true;
+      payload?.toolInput?.skill ??
+      payload?.skill ??
+      ""
+  ).trim();
+  const promptText = String(
+    payload?.prompt ??
+      payload?.user_prompt ??
+      payload?.userPrompt ??
+      payload?.message ??
+      ""
+  );
+
+  const isOrchestrate =
+    /(^|:)orchestrate$/i.test(skillName) ||
+    /(?:^|[\s"'`(])(?:\/|\$)(?:gbstack:)?orchestrate(?=$|[\s"'`.,:;!?)])/i.test(
+      promptText
+    );
+  if (isOrchestrate) {
+    return "orchestrate";
   }
 
-  const promptText =
-    payload?.prompt ??
-    payload?.user_prompt ??
-    payload?.userPrompt ??
-    payload?.message ??
-    "";
-  if (
-    typeof promptText === "string" &&
+  const isGbAgent =
+    /(^|:)gb-agent$/i.test(skillName) ||
     /(?:^|[\s"'`(])(?:\/|\$)(?:gbstack:)?gb-agent(?=$|[\s"'`.,:;!?)])/i.test(
       promptText
-    )
-  ) {
-    return true;
+    );
+  if (isGbAgent) {
+    return "gb-agent";
   }
 
-  return false;
+  return null;
 }
 
-const CONTEXT = [
-  "<gb-agent-context>",
-  "gb-agent hook active.",
-  "Read skills/engineering-principles/SKILL.md and skills/gb-agent/references/unslop.md first.",
-  "Then follow skills/gb-agent/SKILL.md, and never self-approve code or UI reviews.",
-  "</gb-agent-context>",
-].join("\n");
+const CONTEXT_BY_MODE = {
+  "gb-agent": [
+    "<gb-agent-context>",
+    "gb-agent hook active.",
+    "Read skills/engineering-principles/SKILL.md first, and read skills/gb-agent/references/unslop.md only if gbstack writing rules are not already loaded.",
+    "Then follow skills/gb-agent/SKILL.md, and never self-approve code or UI reviews.",
+    "</gb-agent-context>",
+  ].join("\n"),
+  orchestrate: [
+    "<gb-agent-context>",
+    "orchestrate hook active (read-only gb-agent dispatcher).",
+    "Read skills/engineering-principles/SKILL.md first, and read skills/gb-agent/references/unslop.md only if gbstack writing rules are not already loaded.",
+    "Follow skills/orchestrate/SKILL.md for this thread, stay read-only in the repository, and never self-approve code or UI reviews.",
+    "</gb-agent-context>",
+  ].join("\n"),
+};
 
 function emitSilent() {
   if (runtime === "agy") {
@@ -89,10 +106,11 @@ function emitContext(text, hookEventName) {
 }
 
 const payload = parseInput(readStdin());
-if (!isGbAgentInvocation(payload)) {
+const mode = detectInvocation(payload);
+if (!mode) {
   emitSilent();
   process.exit(0);
 }
 
 const hookEventName = payload?.hook_event_name ?? eventArg;
-emitContext(CONTEXT, hookEventName);
+emitContext(CONTEXT_BY_MODE[mode], hookEventName);

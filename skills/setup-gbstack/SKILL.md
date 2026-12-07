@@ -51,17 +51,20 @@ Skip this step if `~/.agents/orchestrate.md` does not exist.
 ### 3. Choose scope and load current config
 
 1. Ask whether to configure the user config of the running harness or the project config.
-2. Load the starting values from the first file that exists at the chosen scope. For user scope, use the running harness's `gbstack-agents.md`. For project scope, use `<repo>/.agents/gbstack-agents.md`, then `<repo>/.agents/orchestrate.md`. If no file exists, start from the built-in defaults:
-   - `lead`: `claudeAgent/claude-opus-5-5 @medium`
-   - `frontend`: `inherit-parent`
-   - `backend`: `inherit-parent`
-   - `bug-fix`: `antigravity/gemini-4-neon @medium`
-   - `perf-issue`: `antigravity/gemini-4-neon @medium`
-   - `research`: `inherit-parent`
-   - `verifiers`: `inherit-parent`
-   - `code-review`: `inherit-parent`
-   - `ui-review`: `antigravity/gemini-4-neon @medium`
-   - `auto-merge`: `off`
+2. Load the starting values from the first file that exists at the chosen scope. For user scope, use the running harness's `gbstack-agents.md`. For project scope, use `<repo>/.agents/gbstack-agents.md`, then `<repo>/.agents/orchestrate.md`. If no file exists, offer two starting presets based on models confirmed by `orchestrator_capabilities`:
+   - **Token-efficient**: keeps `lead`, `code-review`, and `ui-review` on strong reasoning models, and routes `implementer`, `research`, and `verifiers` (plus `frontend` and `backend` in repos with strict lint and size gates) to fast worker models from the catalog.
+   - **Max quality** (built-in defaults):
+     - `lead`: `claudeAgent/claude-opus-5-5 @medium`
+     - `frontend`: `inherit-parent`
+     - `backend`: `inherit-parent`
+     - `implementer`: `inherit-parent`
+     - `bug-fix`: `antigravity/gemini-4-neon @medium`
+     - `perf-issue`: `antigravity/gemini-4-neon @medium`
+     - `research`: `inherit-parent`
+     - `verifiers`: `inherit-parent`
+     - `code-review`: `inherit-parent`
+     - `ui-review`: `antigravity/gemini-4-neon @medium`
+     - `auto-merge`: `off`
 3. Flag any loaded or default model that is missing from the `orchestrator_capabilities` catalog as needing a replacement.
 
 *Done when the target config path and starting role values are resolved.*
@@ -70,9 +73,10 @@ Skip this step if `~/.agents/orchestrate.md` does not exist.
 
 Present the role list with current or default values and the detected options, then ask the user to accept or change any item:
 
-- `lead`: `<value>` (spawned wave lead threads)
+- `lead`: `<value>` (planning, contract locking, and spawned wave lead threads)
 - `frontend`: `<value>` (UI components, pages, styles, client state)
 - `backend`: `<value>` (APIs, services, database, background jobs)
+- `implementer`: `<value>` (general worker fallback for bounded code slices outside frontend or backend)
 - `bug-fix`: `<value>` (debugging and root-cause fixes)
 - `perf-issue`: `<value>` (performance profiling and optimization)
 - `research`: `<value>` (read-only codebase exploration and recon)
@@ -124,6 +128,7 @@ Format: `<providerInstanceId>/<model> @<effort>` or `inherit-parent`.
 - lead: <provider/model @effort or inherit-parent>
 - frontend: <provider/model @effort or inherit-parent>
 - backend: <provider/model @effort or inherit-parent>
+- implementer: <provider/model @effort or inherit-parent>
 - bug-fix: <provider/model @effort or inherit-parent>
 - perf-issue: <provider/model @effort or inherit-parent>
 - research: <provider/model @effort or inherit-parent>

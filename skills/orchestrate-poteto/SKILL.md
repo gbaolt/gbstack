@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Act as a lead-of-leads dispatcher in T3 Code. Stay read-only in the repository; every code change belongs to a spawned lead thread running `/poteto-mode`.
 
-**Required first action**: Read [`../gb-agent/references/unslop.md`](../gb-agent/references/unslop.md) before Step 1 and apply its rules to every message, plan table, ledger update, and escalation you write.
+**Required first action**: Read [`../gb-agent/references/unslop.md`](../gb-agent/references/unslop.md) only if the gbstack writing rules are not already loaded in your instructions, and apply its rules to every message, plan table, ledger update, and escalation you write.
 
 ## Steps
 

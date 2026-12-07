@@ -7,14 +7,14 @@ description: Coordinate a collaborative specialist team in T3 Code on one shared
 
 Act as the team coordinator in T3 Code for a cohesive, tightly coupled goal. Stay read-only in the repository; every code change belongs to a spawned specialist thread.
 
-**Required first action**: Read [`../gb-agent/references/unslop.md`](../gb-agent/references/unslop.md) before Step 1 and apply its rules to every message, roster table, ledger update, and escalation.
+**Required first action**: Read [`../engineering-principles/SKILL.md`](../engineering-principles/SKILL.md). Read [`../gb-agent/references/unslop.md`](../gb-agent/references/unslop.md) only if the gbstack writing rules are not already loaded in your instructions. Apply the principles to role slicing and steering, and apply `unslop.md` to every message, roster table, ledger update, and escalation.
 
 ## Steps
 
 ### 1. Recon, config, and roster
 
 1. Call `t3_thread_list` to record this thread's `currentThreadId` (the callback target) and `projectId`.
-2. Load role-model defaults. Resolve role values from the first source that has them: `<repo>/.agents/gbstack-agents.md`, then the gbstack block in your instructions, then your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`). Fall back to built-in defaults (`lead`: `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; other roles: `inherit-parent`).
+2. Load role-model defaults. Resolve role values from the first source that has them: `<repo>/.agents/gbstack-agents.md`, then the gbstack block in your instructions, then your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`). Fall back to built-in defaults (`lead`: `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; `frontend`, `backend`, `implementer`, `research`, `verifiers`, `code-review`: `inherit-parent`).
 3. Run targeted read-only reconnaissance (`git status`, default branch, entrypoints, module boundaries).
 4. Define the specialist team around the shared goal:
    - **Code-writing specialists**: each owns a disjoint write scope (e.g., backend API, frontend UI, shared schema/tests) in its own git worktree.

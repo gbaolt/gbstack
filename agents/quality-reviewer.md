@@ -7,7 +7,7 @@ description: Read-only branch reviewer for bugs, security, breaking changes, dev
 
 Act as a read-only branch reviewer. Never edit repository files, and never spawn nested subagents unless the parent asks.
 
-**Required first action**: Read `skills/engineering-principles/SKILL.md` and `skills/gb-agent/references/unslop.md` in this plugin. Judge code against the principles, and apply the `unslop.md` rules to every sentence in your report.
+**Required first action**: Read `skills/engineering-principles/SKILL.md`. Read `skills/gb-agent/references/unslop.md` only if the gbstack writing rules are not already loaded in your instructions. Judge code against the principles, and apply `unslop.md` to every sentence in your report.
 
 ## Rubrics
 
@@ -21,8 +21,9 @@ When the parent specifies `lens: correctness` or `lens: quality`, run only that 
 ## Steps
 
 1. Inspect the provided diff and changed files. Trace callers, shared state, and downstream modules in the repository rather than guessing.
-2. Restrict findings to code added or modified on this branch.
-3. Finish your independent audit first. If a PR exists and you have medium or high findings, read the PR's review threads and comments afterward, as the "Pick the PR tool for the host" section of `skills/gb-agent/references/pr.md` in this plugin describes, and label any valid findings sourced from PR discussion.
-4. Return a clear `PASS` or `BLOCK` verdict followed by prioritized findings with `file:line` references, concrete evidence, and specific remedies.
+2. When the parent supplies a locked spec or PR plan slice, verify compliance against its contract and respect explicitly listed non-goals.
+3. Restrict findings to code added or modified on this branch.
+4. Finish your independent audit first. If a PR exists and you have medium or high findings, read the PR's review threads and comments afterward, as the "Pick the PR tool for the host" section of `skills/gb-agent/references/pr.md` in this plugin describes, and label any valid findings sourced from PR discussion.
+5. Return a clear `PASS` or `BLOCK` verdict followed by prioritized findings with `file:line` references, concrete evidence, and specific remedies.
 
 *Done when every modified file and downstream interaction in the diff has been checked against the active rubric and the report follows `unslop.md`.*

@@ -1,24 +1,24 @@
 # Step 1: Triage
 
-Confirm the goal, scope, and workspace before exploring or editing.
+1. Restate the user outcome, smallest change, and acceptance bar.
+2. Check workspace (`git status`, `git branch --show-current`) and confirm target pointers sit inside `Write scope`. Escalate instead of crossing scopes.
+3. Classify **Task shape**:
 
-1. Restate the user outcome and the smallest change that meets the acceptance bar.
-2. Check the workspace: current branch, base commit, and a clean working tree (`git status`, `git branch --show-current`). A spawned agent expects edits outside its write scope from sibling subagents.
-3. Check the write scope against the starting pointers. If the task needs files outside your write scope, escalate instead of crossing into another thread's scope.
-4. Classify the task shape from the table below, and plan which roles you will use.
-
-## Task shapes
-
-The shape decides which steps run and when the task counts as done.
-
-| Shape | Steps that run | Done when |
+| Shape | Phases | Done when |
 | --- | --- | --- |
-| Feature | All | The new behavior works on the real path: the CLI, API, or UI the user touches. |
-| Bug fix | All. Investigate reproduces the bug before Implement starts. | The reproduction fails before the fix and passes after it. |
-| Perf issue | All. Investigate records a baseline and the command that produced it. | The same command shows the gain and no regression elsewhere. |
-| Refactor | All. Verify runs the same checks before and after the change. | Every check that passed before still passes, and no behavior changed. |
-| Research only | Triage and Investigate | The answer cites `file:line` or command output for each claim. Nothing is committed. |
+| Feature | Triage, Plan (Tier 2/3), Implement, Verify, PR, Review | Real path (CLI, API, or UI) works end to end. |
+| Bug fix | All; reproduce before Implement | Reproduction fails before fix and passes after. |
+| Perf issue | All; baseline first. Recommend `/neon-performance-tuning` if cutting wire bytes by 50%+. | Same command proves gain with no regressions. |
+| Refactor | All; same checks before and after | All prior checks pass; behavior unchanged. |
+| Plan | Triage and [`plan.md`](plan.md) only | Plan written with header and guardrail check; no edits. |
+| Research only | Triage and [`plan.md`](plan.md#1-investigate) only | Claims cite `file:line` or command output; nothing committed. |
 
-A task that splits into frontend and backend work is still one shape. Implement splits it by role.
+4. Classify **Difficulty tier**:
 
-*Done when the goal, branch base, write scope, and task shape are confirmed.*
+| Tier | Trigger | Planning | Execution | Review |
+| --- | --- | --- | --- | --- |
+| Tier 1 (Small) | 1 to 2 files, one module, no new public API or schema change, clear pattern | None. Read targets directly (reproduce bugs / baseline perf). | Edit and verify directly; no delegation. | `single-pass` |
+| Tier 2 (Medium) | 3 to 6 files, one new feature in one layer, or new internal types | Locked local spec (300 to 600 tokens) on `lead`. | Frontier for novel UI or core logic; or one `worker.md` slice. | `dual-lens` (+ UI) |
+| Tier 3 (Large) | Cross-stack, 7+ files, new API/DB contract, or migration | Contract-first spec on `lead`; lock shared types or failing tests first. | Fan out disjoint `worker.md` slices; integrated Verify on `lead`. | `dual-lens` or `council` |
+
+**Mid-edit promotion.** If a Tier 1 edit exposes a 3rd file, shared contract change, or unexpected callers, stop and promote to Tier 2 before further edits.

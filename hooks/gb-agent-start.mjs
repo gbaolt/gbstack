@@ -1,10 +1,14 @@
 #!/usr/bin/env node
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 const runtime = process.argv[2] || "claude";
 const eventArg = process.argv[3] || "UserPromptSubmit";
 
 function readStdin() {
+  if (process.stdin.isTTY) return "";
   try {
     return fs.readFileSync(0, "utf8");
   } catch {
@@ -57,6 +61,103 @@ function detectInvocation(payload) {
   return null;
 }
 
+function resolveProjectRoot(payload) {
+  const startDir =
+    payload?.cwd ||
+    payload?.project_dir ||
+    payload?.projectDir ||
+    process.env.CLAUDE_PROJECT_DIR ||
+    process.cwd();
+
+  if (!startDir) return null;
+
+  try {
+    const topLevel = execFileSync(
+      "git",
+      ["-C", startDir, "rev-parse", "--show-toplevel"],
+      {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 2000,
+      }
+    ).trim();
+    if (topLevel) return topLevel;
+  } catch {
+    // Not a git repo or git unavailable; fall back to startDir.
+  }
+
+  return startDir;
+}
+
+function resolveUserConfigPath(targetRuntime) {
+  const homeDir = os.homedir();
+  switch (targetRuntime) {
+    case "claude": {
+      const base = process.env.CLAUDE_CONFIG_DIR || path.join(homeDir, ".claude");
+      return path.join(base, "gbstack", "gbstack-agents.md");
+    }
+    case "codex": {
+      const base = process.env.CODEX_HOME || path.join(homeDir, ".codex");
+      return path.join(base, "gbstack", "gbstack-agents.md");
+    }
+    case "agy":
+      return path.join(homeDir, ".gemini", "gbstack", "gbstack-agents.md");
+    default:
+      return null;
+  }
+}
+
+function readSessionHookSetting(filePath) {
+  if (!filePath) return null;
+  try {
+    const content = fs.readFileSync(filePath, "utf8");
+    for (const line of content.split(/\r?\n/)) {
+      const match = /^\s*(?:[-*]\s+)?session-hook\s*:\s*(on|off)\b/i.exec(line);
+      if (match) {
+        return match[1].toLowerCase();
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function isSessionHookDisabled(payload, targetRuntime) {
+  if (String(process.env.GBSTACK_SESSION_HOOK ?? "").trim().toLowerCase() === "off") {
+    return true;
+  }
+
+  const projectRoot = resolveProjectRoot(payload);
+  const projectConfig = projectRoot
+    ? path.join(projectRoot, ".agents", "gbstack-agents.md")
+    : null;
+  const projectSetting = readSessionHookSetting(projectConfig);
+  if (projectSetting !== null) {
+    return projectSetting === "off";
+  }
+
+  const userConfig = resolveUserConfigPath(targetRuntime);
+  const userSetting = readSessionHookSetting(userConfig);
+  if (userSetting !== null) {
+    return userSetting === "off";
+  }
+
+  return false;
+}
+
+const SESSION_START_CONTEXT = [
+  "<gb-agent-routing>",
+  "gbstack session routing is active.",
+  "Load gb-agent (`skills/gb-agent/SKILL.md` and `skills/engineering-principles/SKILL.md`) when a task:",
+  "- touches more than one file or changes a shared signature or contract,",
+  "- involves a design or architecture decision, or",
+  "- is a bug with an unknown root cause or a performance issue.",
+  "For small one-file edits or direct questions, work directly and verify against the real artifact.",
+  "User instructions (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) and explicit slash commands (such as `/orchestrate`, `/teamwork`, `/poteto-mode`, or standalone skills) take precedence over this hook.",
+  "</gb-agent-routing>",
+].join("\n");
+
 const CONTEXT_BY_MODE = {
   "gb-agent": [
     "<gb-agent-context>",
@@ -106,11 +207,21 @@ function emitContext(text, hookEventName) {
 }
 
 const payload = parseInput(readStdin());
+const hookEventName = payload?.hook_event_name ?? eventArg;
+
+if (hookEventName === "SessionStart") {
+  if (isSessionHookDisabled(payload, runtime)) {
+    emitSilent();
+    process.exit(0);
+  }
+  emitContext(SESSION_START_CONTEXT, hookEventName);
+  process.exit(0);
+}
+
 const mode = detectInvocation(payload);
 if (!mode) {
   emitSilent();
   process.exit(0);
 }
 
-const hookEventName = payload?.hook_event_name ?? eventArg;
 emitContext(CONTEXT_BY_MODE[mode], hookEventName);

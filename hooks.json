@@ -1,5 +1,11 @@
 {
   "gb-agent-activation": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./hooks/gb-agent-start.mjs agy SessionStart"
+      }
+    ],
     "UserPromptSubmit": [
       {
         "type": "command",

@@ -1,6 +1,6 @@
 ---
 name: setup-gbstack
-description: Configure T3 Code provider, model, effort, and auto-merge defaults per role for /orchestrate, /teamwork, and /gb-agent, and load the gbstack config and writing rules into the running harness's user-level CLAUDE.md, AGENTS.md, or GEMINI.md. Use for /setup-gbstack, "setup gbstack", changing gbstack model choices, or removing gbstack from instruction files.
+description: Configure T3 Code provider, model, effort, auto-merge, and SessionStart routing hook defaults per role for /orchestrate, /teamwork, and /gb-agent, and load the gbstack config and writing rules into the running harness's user-level CLAUDE.md, AGENTS.md, or GEMINI.md. Use for /setup-gbstack, "setup gbstack", changing gbstack model choices, toggling the SessionStart hook, or removing gbstack from instruction files.
 ---
 
 # Setup gbstack
@@ -65,13 +65,14 @@ Skip this step if `~/.agents/orchestrate.md` does not exist.
      - `code-review`: `inherit-parent`
      - `ui-review`: `antigravity/gemini-4-neon @medium`
      - `auto-merge`: `off`
+     - `session-hook`: `on`
 3. Flag any loaded or default model that is missing from the `orchestrator_capabilities` catalog as needing a replacement.
 
 *Done when the target config path and starting role values are resolved.*
 
-### 4. Confirm role models and auto-merge
+### 4. Confirm role models and defaults
 
-Present the role list with current or default values and the detected options, then ask the user to accept or change any item:
+Present the role list with current or default values and the detected options, ask whether to enable or disable the `SessionStart` routing hook, and ask the user to accept or change any item:
 
 - `lead`: `<value>` (planning, contract locking, and spawned wave lead threads)
 - `frontend`: `<value>` (UI components, pages, styles, client state)
@@ -84,8 +85,9 @@ Present the role list with current or default values and the detected options, t
 - `code-review`: `<value>` (parallel correctness, security, and code-quality reviewers)
 - `ui-review`: `<value>` (visual and interaction browser UI review)
 - `auto-merge`: `<value>` (confidence-gated auto-merge, `off` or `on`)
+- `session-hook`: `<value>` (automatic `SessionStart` routing to `gb-agent` for non-trivial tasks, `on` or `off`; set `GBSTACK_SESSION_HOOK=off` in the environment to suppress injection for a single session or cloud run)
 
-*Done when the user confirms every role value and the `auto-merge` default.*
+*Done when the user confirms every role value, `auto-merge`, and `session-hook`.*
 
 ### 5. Validate and write config
 
@@ -140,7 +142,10 @@ Format: `<providerInstanceId>/<model> @<effort>` or `inherit-parent`.
 ## Defaults
 
 - auto-merge: off
+- session-hook: on
 ```
+
+Set `session-hook: off` to disable the `SessionStart` routing hook at the chosen scope, or export `GBSTACK_SESSION_HOOK=off` to suppress it per session without editing `gbstack-agents.md`. Project config (`<repo>/.agents/gbstack-agents.md`) overrides the harness user config when present.
 
 ## Presets template
 

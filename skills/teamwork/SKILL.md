@@ -14,7 +14,7 @@ Act as the team coordinator in T3 Code for a cohesive, tightly coupled goal. Sta
 ### 1. Recon, config, and roster
 
 1. Call `t3_thread_list` to record this thread's `currentThreadId` (the callback target) and `projectId`.
-2. Load role-model defaults. Resolve role values from the first source that has them: `<repo>/.agents/gbstack-agents.md`, then the gbstack block in your instructions, then your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`). Fall back to built-in defaults (`lead`: `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `perf-issue`, `ui-review`: `antigravity/gemini-4-neon @medium`; `frontend`, `backend`, `implementer`, `research`, `verifiers`, `code-review`: `inherit-parent`).
+2. Load role-model defaults. Resolve role values from the first source that has them: `<repo>/.agents/gbstack-agents.md`, then the gbstack block in your instructions, then your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, or `~/.gemini/`). Fall back to built-in defaults (`lead`: `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `ui-review`: `antigravity/gemini-4-neon @medium`; `perf-issue`: `antigravity/gemini-4-neon @high`; `frontend`, `backend`, `implementer`, `research`, `verifiers`, `code-review`: `inherit-parent`).
 3. Run targeted read-only reconnaissance (`git status`, default branch, entrypoints, module boundaries).
 4. Define the specialist team around the shared goal:
    - **Code-writing specialists**: each owns a disjoint write scope (e.g., backend API, frontend UI, shared schema/tests) in its own git worktree.

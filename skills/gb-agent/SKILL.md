@@ -34,7 +34,7 @@ A spawned agent may share its checkout with sibling subagents. Edit and verify o
 
 ### 1. Load config and boundaries
 
-Resolve roles from the first source present: prompt role table, `<repo>/.agents/gbstack-agents.md`, the gbstack block in your instructions, or your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, `~/.gemini/`). Defaults: `lead` = `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `perf-issue`, `ui-review` = `antigravity/gemini-4-neon @medium`; `frontend`, `backend`, `implementer`, `research`, `verifiers`, `code-review` = `inherit-parent`.
+Resolve roles from the first source present: prompt role table, `<repo>/.agents/gbstack-agents.md`, the gbstack block in your instructions, or your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, `~/.gemini/`). Defaults: `lead` = `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `ui-review` = `antigravity/gemini-4-neon @medium`; `perf-issue` = `antigravity/gemini-4-neon @high`; `frontend`, `backend`, `implementer`, `research`, `verifiers`, `code-review` = `inherit-parent`.
 
 Unavailable non-review roles fall back to `inherit-parent` (note in report). `code-review` and `ui-review` never fall back; `gb-review` escalates instead.
 

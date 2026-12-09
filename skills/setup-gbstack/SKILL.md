@@ -52,14 +52,14 @@ Skip this step if `~/.agents/orchestrate.md` does not exist.
 
 1. Ask whether to configure the user config of the running harness or the project config.
 2. Load the starting values from the first file that exists at the chosen scope. For user scope, use the running harness's `gbstack-agents.md`. For project scope, use `<repo>/.agents/gbstack-agents.md`, then `<repo>/.agents/orchestrate.md`. If no file exists, offer two starting presets based on models confirmed by `orchestrator_capabilities`:
-   - **Token-efficient**: keeps `lead`, `code-review`, and `ui-review` on strong reasoning models, and routes `implementer`, `research`, and `verifiers` (plus `frontend` and `backend` in repos with strict lint and size gates) to fast worker models from the catalog.
+   - **Token-efficient**: keeps `lead`, `code-review`, and `ui-review` on strong reasoning models, keeps `verifiers` on `inherit-parent`, and routes `frontend`, `backend`, `implementer`, and `research` to fast worker models from the catalog at `high` effort.
    - **Max quality** (built-in defaults):
      - `lead`: `claudeAgent/claude-opus-5-5 @medium`
      - `frontend`: `inherit-parent`
      - `backend`: `inherit-parent`
      - `implementer`: `inherit-parent`
      - `bug-fix`: `antigravity/gemini-4-neon @medium`
-     - `perf-issue`: `antigravity/gemini-4-neon @medium`
+     - `perf-issue`: `antigravity/gemini-4-neon @high`
      - `research`: `inherit-parent`
      - `verifiers`: `inherit-parent`
      - `code-review`: `inherit-parent`

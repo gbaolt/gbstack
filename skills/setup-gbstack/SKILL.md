@@ -21,9 +21,9 @@ The running harness is the `driverKind` of the `inheritedProviderInstanceId` tha
 | Codex | `codex` | `$CODEX_HOME/`, or `~/.codex/` when `CODEX_HOME` is unset | `<codex dir>/gbstack/` | `<codex dir>/AGENTS.md` |
 | Antigravity | `antigravity` | `~/.gemini/` | `~/.gemini/gbstack/` | `~/.gemini/GEMINI.md` |
 
-Each gbstack folder holds `gbstack-agents.md`, the user config, and `unslop.md`, a copy of the writing rules from `../gb-agent/references/unslop.md` relative to this file.
+Each gbstack folder holds `gbstack-agents.md` (the active user config), `gbstack-presets.md` (named presets loaded on demand, never injected into instruction files), and `unslop.md`, a copy of the writing rules from `../gb-agent/references/unslop.md` relative to this file.
 
-The project config is `<repo>/.agents/gbstack-agents.md`. Every harness shares it, and it overrides the user config inside that repository.
+The project config is `<repo>/.agents/gbstack-agents.md` (with optional `<repo>/.agents/gbstack-presets.md`). Every harness shares it, and it overrides the user config inside that repository.
 
 The legacy config is `orchestrate.md` in `~/.agents/` or `<repo>/.agents/`.
 
@@ -51,7 +51,7 @@ Skip this step if `~/.agents/orchestrate.md` does not exist.
 ### 3. Choose scope and load current config
 
 1. Ask whether to configure the user config of the running harness or the project config.
-2. Load the starting values from the first file that exists at the chosen scope. For user scope, use the running harness's `gbstack-agents.md`. For project scope, use `<repo>/.agents/gbstack-agents.md`, then `<repo>/.agents/orchestrate.md`. If no file exists, offer two starting presets based on models confirmed by `orchestrator_capabilities`:
+2. Load the starting values from the first file that exists at the chosen scope. For user scope, use the running harness's `gbstack-agents.md`. For project scope, use `<repo>/.agents/gbstack-agents.md`, then `<repo>/.agents/orchestrate.md`. Offer to start from current values (when a file exists) or switch to one of two presets based on models confirmed by `orchestrator_capabilities`:
    - **Token-efficient**: keeps `lead`, `code-review`, and `ui-review` on strong reasoning models, keeps `verifiers` on `inherit-parent`, and routes `frontend`, `backend`, `implementer`, and `research` to fast worker models from the catalog at `high` effort.
    - **Max quality** (built-in defaults):
      - `lead`: `claudeAgent/claude-opus-5-5 @medium`
@@ -91,7 +91,8 @@ Present the role list with current or default values and the detected options, t
 
 1. Check that every role value is `inherit-parent` or a `<providerInstanceId>/<model>`, optionally followed by `@<effort>`, that exists in the `orchestrator_capabilities` output. If a choice is invalid or unavailable, stop and ask the user to pick an available model and effort.
 2. Overwrite `gbstack-agents.md` at the chosen scope with the [Config template](#config-template).
-3. For project scope, delete `<repo>/.agents/orchestrate.md` if it exists.
+3. Write `gbstack-presets.md` at the chosen scope using the [Presets template](#presets-template) with validated `token-efficient` and `max-quality` role tables (saving any custom edits under the selected preset and keeping the other preset from an existing `gbstack-presets.md` or catalog defaults).
+4. For project scope, delete `<repo>/.agents/orchestrate.md` if it exists.
 
 *Done when the validated config file is written and no legacy file remains at that scope.*
 
@@ -139,6 +140,42 @@ Format: `<providerInstanceId>/<model> @<effort>` or `inherit-parent`.
 ## Defaults
 
 - auto-merge: off
+```
+
+## Presets template
+
+Saved as `gbstack-presets.md` beside `gbstack-agents.md`. Never inject this file into `CLAUDE.md`, `GEMINI.md`, or `AGENTS.md`; `/gb-agent`, `/orchestrate`, and `/teamwork` read it only when a user prompt explicitly names a preset.
+
+```markdown
+# gbstack presets
+
+Named role-model presets loaded on demand when a prompt requests a preset (for example "run in token-efficient preset").
+
+## token-efficient
+
+- lead: <provider/model @effort or inherit-parent>
+- frontend: <provider/model @effort or inherit-parent>
+- backend: <provider/model @effort or inherit-parent>
+- implementer: <provider/model @effort or inherit-parent>
+- bug-fix: <provider/model @effort or inherit-parent>
+- perf-issue: <provider/model @effort or inherit-parent>
+- research: <provider/model @effort or inherit-parent>
+- verifiers: <provider/model @effort or inherit-parent>
+- code-review: <provider/model @effort or inherit-parent>
+- ui-review: <provider/model @effort or inherit-parent>
+
+## max-quality
+
+- lead: <provider/model @effort or inherit-parent>
+- frontend: <provider/model @effort or inherit-parent>
+- backend: <provider/model @effort or inherit-parent>
+- implementer: <provider/model @effort or inherit-parent>
+- bug-fix: <provider/model @effort or inherit-parent>
+- perf-issue: <provider/model @effort or inherit-parent>
+- research: <provider/model @effort or inherit-parent>
+- verifiers: <provider/model @effort or inherit-parent>
+- code-review: <provider/model @effort or inherit-parent>
+- ui-review: <provider/model @effort or inherit-parent>
 ```
 
 ## Instruction blocks

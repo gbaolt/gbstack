@@ -16,10 +16,11 @@ Run independent reviewers on a change and merge their reports into one verdict. 
 - **A PR number or URL.** Read its base branch and head SHA with the tool that [gb-agent's `pr.md`](../gb-agent/references/pr.md#pick-the-pr-tool-for-the-host) picks for your host. If the current checkout is not on the PR head, fetch the head and run `git worktree add` on it, so the user's checkout stays untouched.
 - **A branch name.** Review it against the default branch.
 - **No target.** Review the current branch against its base, plus any uncommitted changes.
+- **A `Review range` from the caller.** Review only the commits in `<last reviewed SHA>..HEAD`, as a Round 2 re-review. If the caller names fix files instead of a range, review only those files. Record the earlier findings the caller passes with either one.
 
-Record the base branch, the `head` SHA, and the list of changed files. Reviewers need the full checkout, not only the diff, so they can trace callers.
+Record the base branch, the `head` SHA, the review range, and the list of files changed in that range. Reviewers need the full checkout, not only the diff, so they can trace callers.
 
-*Done when the base, the `head` SHA, and the changed files are recorded.*
+*Done when the base, the `head` SHA, the review range, and the changed files are recorded.*
 
 ### 2. Resolve the reviewer models
 
@@ -35,7 +36,14 @@ If your harness can't spawn subagents, as with a Claude Code subagent, stop here
 
 ### 4. Run the code reviewers
 
-Pick the transport per gb-agent's [spawn section](../gb-agent/SKILL.md#spawn-gb-agent-subagents-for-code), using `gbstack:quality-reviewer` instead of `gbstack:gb-agent`. Pass absolute rubric paths, plus any locked spec or PR slice from the caller so reviewers check spec compliance and respect non-goals.
+Pick the transport per gb-agent's [spawn section](../gb-agent/SKILL.md#spawn-gb-agent-subagents-for-code), using `gbstack:quality-reviewer` instead of `gbstack:gb-agent`. Give every reviewer:
+
+- The absolute rubric paths.
+- The base branch, the `head` SHA, the review range, and the changed-file list from step 1, so reviewers do not work them out again.
+- Any locked spec or PR slice from the caller, so reviewers check spec compliance and respect non-goals.
+- On a Round 2 re-review, the earlier findings and this instruction: review only the review range and the direct consumers of the code it changes.
+
+Run the reviewers that the gate calls for:
 
 - **`single-pass`**: one reviewer on `code-review` with no lens specified, reading both [`references/review-correctness.md`](references/review-correctness.md) and [`references/review-quality.md`](references/review-quality.md) plus `../engineering-principles/SKILL.md`.
 - **`dual-lens`**: two parallel reviewers on `code-review`:

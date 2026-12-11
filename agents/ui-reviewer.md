@@ -15,7 +15,7 @@ Load and follow the `ui-review` skill (`skills/ui-review/SKILL.md`) shipped in t
 
 ## Steps
 
-1. Scope every in-scope UI route, page, screen, or component from the prompt or branch diff.
+1. Scope the review to the UI routes, pages, screens, or components that the parent names, or that the changed files render. Leave out unchanged surfaces.
 2. Classify each item as an app screen or a marketing page and load the matching `design-taste-frontend` and `emil-design-eng` lenses when installed.
 3. Inspect the rendered UI in a live browser across desktop and mobile viewports and exercise interactive, focus, hover, press, and conditional states. If the app cannot run, perform a static review, list the routes that could not render, and tag the verdict `degraded: static-only`.
 4. Return the `ui-review` verdict (`PASS` or `BLOCK`) with screenshot or measurement evidence, blockers, non-blocking polish items, and `Before | After | Why` fixes.

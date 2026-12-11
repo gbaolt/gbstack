@@ -13,6 +13,6 @@
 
 - Fix every blocking finding (apply 1 to 2 file fixes directly in the lead; spawn a fresh subagent only for broad reworks).
 - Re-run Verify ([`verify.md`](verify.md)), then Commit and Push (`pr.md`) if owned.
-- Re-run `gb-review`. On Round 2, pass `Re-review lens: <blocking lens>` unless the fix touched files outside the original finding scope.
+- Re-run `gb-review`. On Round 2, pass `Review range: <SHA reviewed in round 1>..HEAD` and the round 1 findings, so reviewers check only the fix commits. Also pass `Re-review lens: <blocking lens>` unless the fix touched files outside the original finding scope. If you do not own Commit, name the fix files instead of a range.
 - **Cap: 2 fix rounds.** Stop and report `blocked` with exact findings if blockers remain.
 - On `PASS`, send the final report per `SKILL.md` step 4.

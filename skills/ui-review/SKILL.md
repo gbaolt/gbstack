@@ -19,7 +19,7 @@ Default reviewer model: `antigravity/gemini-4-neon` at `medium` effort.
 
 ### 1. Scope and classify
 
-1. Determine the review scope from the caller's request (specific routes, URLs, components, app screens, or a branch/PR diff) and list every in-scope UI surface.
+1. Determine the review scope from the caller's request (specific routes, URLs, components, app screens, or a branch/PR diff) and list every in-scope UI surface. For a diff, a surface is in scope only if a changed file renders it. When the caller passes a review range, use the files changed in that range.
 2. Classify each surface and load its review lenses:
    - **App screen** (dashboards, chat, settings, editors, tables, queues) → read `design-taste-frontend/references/app-screens.md` and use `inspect.mjs --app`.
    - **Marketing page** (landing, portfolio, public site) → use the review rules in `design-taste-frontend/SKILL.md` and `inspect.mjs`.
@@ -33,7 +33,7 @@ Verify against the rendered UI, not static code alone:
 1. Run `node <design-taste-frontend>/scripts/lint.mjs <in-scope UI files or folder>`.
 2. Connect to an already-running dev/preview server, or start the project's dev/preview server cleanly (stop any server you start before finishing).
 3. Run `node <design-taste-frontend>/scripts/inspect.mjs <url> [--app] --out .taste-skill/ui-review` to measure layout, contrast, loaded fonts, overflow, and capture desktop and mobile screenshots. Open every screenshot it lists.
-4. Exercise interactive and conditional states across every in-scope surface — not just the default happy path: hover, `:active` press, keyboard `Tab`/focus order, enter/exit transitions, status updates, conditional alerts/error/reconnect banners, active indicators, modals/popovers, and loading/empty/error states. Watch for frame stutter, layout shift, clipped popovers or indicators, unintended inner scrollbars, and dead focus paths.
+4. Exercise the interactive and conditional states that the change can affect on each in-scope surface, not just the default happy path: hover, `:active` press, keyboard `Tab`/focus order, enter/exit transitions, status updates, conditional alerts/error/reconnect banners, active indicators, modals/popovers, and loading/empty/error states. Watch for frame stutter, layout shift, clipped popovers or indicators, unintended inner scrollbars, and dead focus paths.
 5. **Degraded fallback**: if the UI genuinely cannot be run (missing credentials, broken environment, no runnable app), perform a static code review of the in-scope files, list which routes could not render, and tag the verdict `degraded: static-only`.
 
 *Done when every in-scope UI surface is inspected live (or explicitly listed under `degraded: static-only`) and all screenshots from `inspect.mjs` have been viewed.*

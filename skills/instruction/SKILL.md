@@ -36,13 +36,14 @@ Check only the files that matter for the question:
 | Remove stale or redundant code comments and add a lint rule | [`/audit-comments`](../audit-comments/SKILL.md) | Model-invoked |
 | Configure per-role provider, model, effort, and auto-merge defaults | [`/setup-gbstack`](../setup-gbstack/SKILL.md) | Model-invoked |
 | Ask how gbstack works or which skill fits a task | `/instruction` | Model-invoked |
+| Have the agent restate your goals and problem in its own words | [`/restate`](../restate/SKILL.md) | User-invoked |
 
 If a skill directory next to this one is missing from the table, read its `SKILL.md` frontmatter and route from its description.
 
 ## Close calls
 
 - `/gb-agent` handles one task ending in one PR (skipping planning on Tier 1 and delegating locked Tier 2 and Tier 3 slices to slim workers), or writes a plan sized to the feature. `/orchestrate` runs as a read-only `gb-agent` dispatcher loading engineering principles, consumes macro or detailed plans, and launches parallel PR threads across waves. `/teamwork` handles dependent work where specialists message each other.
-- `/gb-review` runs `single-pass` review on Tier 1 diffs, `dual-lens` correctness and quality reviewers on Tier 2 and Tier 3 diffs (plus `/ui-review` on UI diffs), and `council` on high-risk changes for a `PASS` or `BLOCK` verdict. `/ui-review` runs only the browser UI check. `council` queries three providers for a second opinion or high-risk review.
+- `/gb-review` runs `single-pass` review on Tier 1 diffs, `dual-lens` correctness and quality reviewers on Tier 2 and Tier 3 diffs (plus `/ui-review` when a diff adds a page, a component, a section, or an interaction pattern, or changes design tokens or shared styles), and `council` on high-risk changes for a `PASS` or `BLOCK` verdict. `/ui-review` runs only the browser UI check. `council` queries three providers for a second opinion or high-risk review.
 - `/setup-verify` creates `.agents/skills/verify/` once per repository. `/maintain-verify` audits and updates an existing `.agents/skills/verify/` against recent commits.
 
 ## Troubleshoot a run

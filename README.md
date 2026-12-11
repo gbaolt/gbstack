@@ -58,6 +58,7 @@ Pick a command by the shape of the work:
 | One-time scripted verification for a repo | `/setup-verify` |
 | Performance tuning against verify scripts | `/neon-performance-tuning` |
 | Questions about setup or picking a skill | `/instruction <question>` |
+| A check that the agent understood your goal | `/restate` |
 
 Ask `/instruction <question>` for detailed rules, model checks, or troubleshooting.
 
@@ -79,6 +80,7 @@ Ask `/instruction <question>` for detailed rules, model checks, or troubleshooti
 | [neon-performance-tuning](./skills/neon-performance-tuning/SKILL.md) | User-invoked | Aims to cut an app's primary performance metric by at least 50% using Gemini 4 Neon. |
 | [engineering-principles](./skills/engineering-principles/SKILL.md) | User-invoked | Loads the code principles that `/gb-agent` and `/gb-review` enforce. |
 | [audit-comments](./skills/audit-comments/SKILL.md) | Model-invoked | Removes stale or redundant code comments and adds a lint rule to block new ones. |
+| [restate](./skills/restate/SKILL.md) | User-invoked | Restates the user's goals and the problem they are trying to solve. |
 
 ## License
 

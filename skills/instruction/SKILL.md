@@ -36,6 +36,7 @@ Check only the files that matter for the question:
 | Remove stale or redundant code comments and add a lint rule | [`/audit-comments`](../audit-comments/SKILL.md) | Model-invoked |
 | Configure per-role provider, model, effort, and auto-merge defaults | [`/setup-gbstack`](../setup-gbstack/SKILL.md) | Model-invoked |
 | Ask how gbstack works or which skill fits a task | `/instruction` | Model-invoked |
+| Have the agent restate your goals and problem in its own words | [`/restate`](../restate/SKILL.md) | User-invoked |
 
 If a skill directory next to this one is missing from the table, read its `SKILL.md` frontmatter and route from its description.
 

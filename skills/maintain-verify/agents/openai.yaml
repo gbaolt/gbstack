@@ -1,0 +1,5 @@
+interface:
+  display_name: "Maintain verify"
+  short_description: "Audit and update a project's verify skill against recent commits"
+policy:
+  allow_implicit_invocation: false

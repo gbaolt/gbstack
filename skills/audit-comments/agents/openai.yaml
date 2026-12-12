@@ -1,0 +1,5 @@
+interface:
+  display_name: "Audit comments"
+  short_description: "Remove stale or redundant code comments and add a lint rule"
+policy:
+  allow_implicit_invocation: false

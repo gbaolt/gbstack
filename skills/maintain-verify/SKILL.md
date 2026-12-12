@@ -1,6 +1,7 @@
 ---
 name: maintain-verify
 description: Audit and update a project's .agents/skills/verify/ skill and scripts against recent code changes. Use for /maintain-verify or when asked to update or audit the verify skill.
+disable-model-invocation: true
 ---
 
 # Maintain verify

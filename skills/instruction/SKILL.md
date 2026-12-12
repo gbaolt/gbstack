@@ -31,10 +31,10 @@ Check only the files that matter for the question:
 | Get a multi-provider second opinion from three models | [`council`](../council/SKILL.md) | Model-invoked |
 | Cut an app's primary performance metric by 50% with benchmarked PRs | [`/neon-performance-tuning`](../neon-performance-tuning/SKILL.md) | User-invoked |
 | Generate a token-efficient project `verify` skill once per repo | [`/setup-verify`](../setup-verify/SKILL.md) | User-invoked |
-| Audit and update a project's `verify` skill after code changes | [`/maintain-verify`](../maintain-verify/SKILL.md) | Model-invoked |
+| Audit and update a project's `verify` skill after code changes | [`/maintain-verify`](../maintain-verify/SKILL.md) | User-invoked |
 | Load gbstack's engineering principles into a session | [`/engineering-principles`](../engineering-principles/SKILL.md) | User-invoked |
-| Remove stale or redundant code comments and add a lint rule | [`/audit-comments`](../audit-comments/SKILL.md) | Model-invoked |
-| Configure per-role provider, model, effort, and auto-merge defaults | [`/setup-gbstack`](../setup-gbstack/SKILL.md) | Model-invoked |
+| Remove stale or redundant code comments and add a lint rule | [`/audit-comments`](../audit-comments/SKILL.md) | User-invoked |
+| Configure per-role provider, model, effort, and auto-merge defaults | [`/setup-gbstack`](../setup-gbstack/SKILL.md) | User-invoked |
 | Ask how gbstack works or which skill fits a task | `/instruction` | Model-invoked |
 | Have the agent restate your goals and problem in its own words | [`/restate`](../restate/SKILL.md) | User-invoked |
 

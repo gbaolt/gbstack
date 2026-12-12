@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup gbstack"
+  short_description: "Configure per-role models, effort, auto-merge, and the SessionStart hook"
+policy:
+  allow_implicit_invocation: false

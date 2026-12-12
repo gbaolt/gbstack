@@ -1,6 +1,7 @@
 ---
 name: setup-gbstack
 description: Configure T3 Code provider, model, effort, auto-merge, and SessionStart routing hook defaults per role for /orchestrate, /teamwork, and /gb-agent, and load the gbstack config and writing rules into the running harness's user-level CLAUDE.md, AGENTS.md, or GEMINI.md. Use for /setup-gbstack, "setup gbstack", changing gbstack model choices, toggling the SessionStart hook, or removing gbstack from instruction files.
+disable-model-invocation: true
 ---
 
 # Setup gbstack

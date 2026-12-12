@@ -1,6 +1,7 @@
 ---
 name: audit-comments
 description: Audit code comments across a repository or selected scope. Remove redundant and stale comments, file issues for workarounds, record decisions in ADRs, and enforce a comment ban with a lint ratchet. Use when asked to audit or systematically remove code comments.
+disable-model-invocation: true
 ---
 
 # Audit comments

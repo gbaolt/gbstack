@@ -50,7 +50,7 @@ If a skill directory next to this one is missing from the table, read its `SKILL
 
 | Symptom | Fix |
 | --- | --- |
-| A role ran on the wrong model | Check `<repo>/.agents/gbstack-agents.md`, then the user config in `gbstack/gbstack-agents.md`. Run `/setup-gbstack` to update it. |
+| A role ran on the wrong model | Check `<repo>/.agents/gbstack-agents.md`, then the user config in `gbstack/gbstack-agents.md`. Run `/setup-gbstack` to update it. `/orchestrate-poteto` ignores both files and follows the pstack model rule, so run `/setup-pstack` for that skill. |
 | `/orchestrate`, `/teamwork`, or `council` cannot launch workers | Run inside T3 Code. Those skills require T3 Code threads and `delegate_task`. |
 | A spawned `gb-agent` returned `review-pending` | The child could not spawn independent reviewers. Run `/gb-review` on its branch or diff. |
 | `/gb-agent` is verifying changes manually and spending many tokens | Run `/setup-verify` once to create compact verification scripts in `.agents/skills/verify/`. |

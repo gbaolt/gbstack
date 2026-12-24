@@ -67,12 +67,12 @@ Ask `/instruction <question>` for detailed rules, model checks, or troubleshooti
 | Skill | Invocation | What it does |
 | --- | --- | --- |
 | [instruction](./skills/instruction/SKILL.md) | Model-invoked | Answers user and agent questions about gbstack setup, routing, and skills without starting work. |
-| [setup-gbstack](./skills/setup-gbstack/SKILL.md) | User-invoked | Configures per-role provider, model, effort, and auto-merge defaults in `gbstack-agents.md`. |
+| [setup-gbstack](./skills/setup-gbstack/SKILL.md) | User-invoked | Suggests role models from your live T3 Code catalog and saves your choices, with auto-merge defaults, in `gbstack-agents.md`. |
 | [setup-verify](./skills/setup-verify/SKILL.md) | User-invoked | Generates a token-efficient project `verify` skill and scripts in `.agents/skills/verify/` once per repo. |
 | [maintain-verify](./skills/maintain-verify/SKILL.md) | User-invoked | Audits and updates `.agents/skills/verify/` against recent commits. |
 | [gb-agent](./skills/gb-agent/SKILL.md) | Model-invoked | Runs one task from triage to a reviewed PR, or writes a sized plan. |
 | [orchestrate](./skills/orchestrate/SKILL.md) | User-invoked | Runs as a read-only `gb-agent` dispatcher loading engineering principles to slice or consume plans into parallel PR waves. |
-| [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked | Runs the `/orchestrate` workflow using pstack's `/poteto-mode` in each thread. |
+| [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked | Runs the `/orchestrate` workflow using pstack's `/poteto-mode` in each thread and the models from `/setup-pstack`. |
 | [teamwork](./skills/teamwork/SKILL.md) | Model-invoked | Puts specialist agents on one shared goal where parts must coordinate directly. |
 | [gb-review](./skills/gb-review/SKILL.md) | Model-invoked | Reviews a PR, branch, or diff with independent correctness, quality, and UI reviewers. |
 | [ui-review](./skills/ui-review/SKILL.md) | Model-invoked | Reviews a UI in a live browser for layout, contrast, focus order, and motion. |

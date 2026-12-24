@@ -22,11 +22,11 @@ The running harness is the `driverKind` of the `inheritedProviderInstanceId` tha
 | Codex | `codex` | `$CODEX_HOME/`, or `~/.codex/` when `CODEX_HOME` is unset | `<codex dir>/gbstack/` | `<codex dir>/AGENTS.md` |
 | Antigravity | `antigravity` | `~/.gemini/` | `~/.gemini/gbstack/` | `~/.gemini/GEMINI.md` |
 
-Each gbstack folder holds `gbstack-agents.md` (the active user config), `gbstack-presets.md` (named presets loaded on demand, never injected into instruction files), and `unslop.md`, a copy of the writing rules from `../gb-agent/references/unslop.md` relative to this file.
+Each gbstack folder holds `gbstack-agents.md` (the active user config) and `unslop.md`, a copy of the writing rules from `../gb-agent/references/unslop.md` relative to this file.
 
-The project config is `<repo>/.agents/gbstack-agents.md` (with optional `<repo>/.agents/gbstack-presets.md`). Every harness shares it, and it overrides the user config inside that repository.
+The project config is `<repo>/.agents/gbstack-agents.md`. Every harness shares it, and it overrides the user config inside that repository.
 
-The legacy config is `orchestrate.md` in `~/.agents/` or `<repo>/.agents/`.
+The legacy config is `orchestrate.md` in `~/.agents/` or `<repo>/.agents/`. Older versions also saved `gbstack-presets.md` beside `gbstack-agents.md`. No skill reads that file now.
 
 ## Steps
 
@@ -52,28 +52,15 @@ Skip this step if `~/.agents/orchestrate.md` does not exist.
 ### 3. Choose scope and load current config
 
 1. Ask whether to configure the user config of the running harness or the project config.
-2. Load the starting values from the first file that exists at the chosen scope. For user scope, use the running harness's `gbstack-agents.md`. For project scope, use `<repo>/.agents/gbstack-agents.md`, then `<repo>/.agents/orchestrate.md`. Offer to start from current values (when a file exists) or switch to one of two presets based on models confirmed by `orchestrator_capabilities`:
-   - **Token-efficient**: keeps `lead`, `code-review`, and `ui-review` on strong reasoning models, keeps `verifiers` on `inherit-parent`, and routes `frontend`, `backend`, `implementer`, and `research` to fast worker models from the catalog at `high` effort.
-   - **Max quality** (built-in defaults):
-     - `lead`: `claudeAgent/claude-opus-5-5 @medium`
-     - `frontend`: `inherit-parent`
-     - `backend`: `inherit-parent`
-     - `implementer`: `inherit-parent`
-     - `bug-fix`: `antigravity/gemini-4-neon @medium`
-     - `perf-issue`: `antigravity/gemini-4-neon @high`
-     - `research`: `inherit-parent`
-     - `verifiers`: `inherit-parent`
-     - `code-review`: `inherit-parent`
-     - `ui-review`: `antigravity/gemini-4-neon @medium`
-     - `auto-merge`: `off`
-     - `session-hook`: `on`
-3. Flag any loaded or default model that is missing from the `orchestrator_capabilities` catalog as needing a replacement.
+2. Load the starting values from the first file that exists at the chosen scope. For user scope, use the running harness's `gbstack-agents.md`. For project scope, use `<repo>/.agents/gbstack-agents.md`, then `<repo>/.agents/orchestrate.md`. If a file exists, offer to keep its values.
+3. Offer to suggest a new role table for `token-efficient` or `max-quality`. If the user picks one, or no file exists, read [`../gb-agent/references/model-presets.md`](../gb-agent/references/model-presets.md) and build the table from the catalog in step 1. With no file and no pick, suggest `max-quality`.
+4. Flag any loaded model that is missing from the `orchestrator_capabilities` catalog as needing a replacement.
 
 *Done when the target config path and starting role values are resolved.*
 
 ### 4. Confirm role models and defaults
 
-Present the role list with current or default values and the detected options, ask whether to enable or disable the `SessionStart` routing hook, and ask the user to accept or change any item:
+Present the role list with current or suggested values and the detected options, give a short reason for each suggested model, ask whether to enable or disable the `SessionStart` routing hook, and ask the user to accept or change any item:
 
 - `lead`: `<value>` (planning, contract locking, and spawned wave lead threads)
 - `frontend`: `<value>` (UI components, pages, styles, client state)
@@ -94,14 +81,14 @@ Present the role list with current or default values and the detected options, a
 
 1. Check that every role value is `inherit-parent` or a `<providerInstanceId>/<model>`, optionally followed by `@<effort>`, that exists in the `orchestrator_capabilities` output. If a choice is invalid or unavailable, stop and ask the user to pick an available model and effort.
 2. Overwrite `gbstack-agents.md` at the chosen scope with the [Config template](#config-template).
-3. Write `gbstack-presets.md` at the chosen scope using the [Presets template](#presets-template) with validated `token-efficient` and `max-quality` role tables (saving any custom edits under the selected preset and keeping the other preset from an existing `gbstack-presets.md` or catalog defaults).
+3. If `gbstack-presets.md` exists at the chosen scope, tell the user that no skill reads it now, show its contents, and offer to delete it. Never write a new one.
 4. For project scope, delete `<repo>/.agents/orchestrate.md` if it exists.
 
 *Done when the validated config file is written and no legacy file remains at that scope.*
 
 ### 6. Load gbstack into the instruction file
 
-1. If the running harness's gbstack folder has no `gbstack-agents.md`, write it from the [Config template](#config-template) with the built-in defaults. A project-scope run can reach this case.
+1. If the running harness's gbstack folder has no `gbstack-agents.md`, write it from the [Config template](#config-template) with a `max-quality` table built from [`../gb-agent/references/model-presets.md`](../gb-agent/references/model-presets.md), after the user confirms it. A project-scope run can reach this case.
 2. Copy `../gb-agent/references/unslop.md` to the gbstack folder as `unslop.md`, replacing any older copy.
 3. Show the user the instruction file path and the exact block from [Instruction blocks](#instruction-blocks). Ask them to confirm. If they decline, skip the rest of this step.
 4. Create the instruction file if it is missing. If it already has a `<!-- gbstack:start -->` to `<!-- gbstack:end -->` block, replace that block. Otherwise append the block at the end. Leave every other line unchanged.
@@ -147,42 +134,6 @@ Format: `<providerInstanceId>/<model> @<effort>` or `inherit-parent`.
 ```
 
 Set `session-hook: off` to disable the `SessionStart` routing hook at the chosen scope, or export `GBSTACK_SESSION_HOOK=off` to suppress it per session without editing `gbstack-agents.md`. Project config (`<repo>/.agents/gbstack-agents.md`) overrides the harness user config when present.
-
-## Presets template
-
-Saved as `gbstack-presets.md` beside `gbstack-agents.md`. Never inject this file into `CLAUDE.md`, `GEMINI.md`, or `AGENTS.md`; `/gb-agent`, `/orchestrate`, and `/teamwork` read it only when a user prompt explicitly names a preset.
-
-```markdown
-# gbstack presets
-
-Named role-model presets loaded on demand when a prompt requests a preset (for example "run in token-efficient preset").
-
-## token-efficient
-
-- lead: <provider/model @effort or inherit-parent>
-- frontend: <provider/model @effort or inherit-parent>
-- backend: <provider/model @effort or inherit-parent>
-- implementer: <provider/model @effort or inherit-parent>
-- bug-fix: <provider/model @effort or inherit-parent>
-- perf-issue: <provider/model @effort or inherit-parent>
-- research: <provider/model @effort or inherit-parent>
-- verifiers: <provider/model @effort or inherit-parent>
-- code-review: <provider/model @effort or inherit-parent>
-- ui-review: <provider/model @effort or inherit-parent>
-
-## max-quality
-
-- lead: <provider/model @effort or inherit-parent>
-- frontend: <provider/model @effort or inherit-parent>
-- backend: <provider/model @effort or inherit-parent>
-- implementer: <provider/model @effort or inherit-parent>
-- bug-fix: <provider/model @effort or inherit-parent>
-- perf-issue: <provider/model @effort or inherit-parent>
-- research: <provider/model @effort or inherit-parent>
-- verifiers: <provider/model @effort or inherit-parent>
-- code-review: <provider/model @effort or inherit-parent>
-- ui-review: <provider/model @effort or inherit-parent>
-```
 
 ## Instruction blocks
 

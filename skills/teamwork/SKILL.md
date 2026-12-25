@@ -19,20 +19,23 @@ Act as the team coordinator in T3 Code for a cohesive, tightly coupled goal. Sta
 4. Define the specialist team around the shared goal:
    - **Code-writing specialists**: each owns a disjoint write scope (e.g., backend API, frontend UI, shared schema/tests) in its own git worktree.
    - **Read-only specialists** (optional: architect, researcher, QA/reviewer): run in the project root with no write scope.
+   - **Dependencies**: record each producer and consumer pair as [`dependencies.md`](../orchestrate/references/dependencies.md#dependency) defines it, with the contract revision, the contract checks, and `contract` or `behavior` in `needs`.
    - **Convergence plan**: state whether the team lands one shared integration branch/PR or linked PRs.
 5. Ask a short clarifying question only if the user's goal, requested roles, or convergence plan are genuinely ambiguous.
 
-*Done when every specialist has a role, thread title, disjoint write scope (or read-only), model, and convergence plan.*
+*Done when every specialist has a role, thread title, disjoint write scope (or read-only), model, dependencies, and convergence plan.*
 
 ### 2. Confirm the team roster
 
 Present the roster and wait for approval before launching (skip only if the user explicitly opted out with `just launch` or `autonomous`):
 
-| Role | Thread Title | Scope (Disjoint / Read-Only) | Provider / Model / Effort | Workspace | Review |
-| --- | --- | --- | --- | --- | --- |
+| Role | Thread Title | Scope (Disjoint / Read-Only) | Provider / Model / Effort | Workspace | Depends On | Review |
+| --- | --- | --- | --- | --- | --- | --- |
+
+Show each contract and its revision with the roster, because approval of the roster also approves those revisions.
 
 - Default specialist mode is `/gb-agent` (switch to `/poteto-mode` if the user asks for pstack).
-- Tag high-stakes deliverables or risky pre-launch plans (core architecture, auth or security boundaries, data migrations, public APIs) with `council` (`../council/SKILL.md`) in the `Review` column so the user can toggle it before launch; keep routine tracks on `dual-lens`.
+- Fill the `Review` column from the risks of each row, with the rules in [`triage.md`](../gb-agent/references/triage.md#select-the-review-gate). The gate is a minimum, and the actual diff can raise it. Propose `council` ([`../council/SKILL.md`](../council/SKILL.md)) only when the user requests it or the row adds a high-risk boundary, so the user can toggle it before launch.
 - Note that specialists will coordinate directly via `t3_thread_send` per [`../gb-agent/references/teamwork.md`](../gb-agent/references/teamwork.md).
 
 *Done when the user confirms the team roster (or opted out of confirmation).*
@@ -40,22 +43,22 @@ Present the roster and wait for approval before launching (skip only if the user
 ### 3. Launch the team
 
 1. Discover deferred T3 thread tools via `tool_search` (`t3_thread_launch`, `create_threads`, `t3_thread_read`, `t3_thread_send`, `t3_thread_organize`).
-2. Launch all initial specialists via `t3_thread_launch` or `create_threads`:
-   - **Code-writing specialists**: set `workspaceStrategy` to a dedicated git worktree from `origin/<default>` with `startFromOrigin: true` (or local default if no remote exists).
+2. Create the [dependency ledger](../orchestrate/references/dependencies.md) file outside the repository, with one task for each specialist. Run `dispatch.mjs next`, and launch a specialist for each `launch` action via `t3_thread_launch` or `create_threads`. The other specialists stay in the roster until their dependencies allow them to start:
+   - **Code-writing specialists**: set `workspaceStrategy` to a dedicated git worktree from `origin/<default>` with `startFromOrigin: true` (or local default if no remote exists). For a consumer, [choose the base](../orchestrate/references/dependencies.md#choose-the-workspace-base) from the action.
    - **Read-only specialists**: omit `workspaceStrategy` so they run in the project root.
-   - **Kickoff**: build each prompt from the [Specialist kickoff template](#specialist-kickoff-template), including the full planned sibling table, `orchestratorThreadId`, and paths to `../gb-agent/references/teamwork.md`.
+   - **Kickoff**: build each prompt from the [Specialist kickoff template](#specialist-kickoff-template), including the full planned sibling table, `orchestratorThreadId`, the task's dependency records with their `contracts`, and the absolute paths to `skills/gb-agent/` and `skills/orchestrate/`.
 3. Print the team **ledger** (role, verbatim clickable thread `link`, scope, branch, status, PR URL, steer count), remind the user they can steer any running specialist mid-flight, and end the turn. Never poll spawned threads.
 
-*Done when every specialist thread is launched and recorded in the ledger.*
+*Done when every `launch` action is performed, added to `sent`, and shown in the team ledger.*
 
 ### 4. Steer, coordinate, and converge
 
 Read [`../orchestrate/references/steering.md`](../orchestrate/references/steering.md) on every wakeup or user check-in:
 
 1. Read incoming `t3_thread_send` callbacks and inspect with `t3_thread_read` when context or diffs are unclear.
-2. Update the team ledger (`t3_thread_read` is ground truth).
-3. Broadcast shared contract changes or discoveries via `t3_thread_send` to affected running specialists, relay user mid-flight steers, and arbitrate any peer escalation that did not resolve within two exchanges.
-4. When specialists finish their pieces, converge per the confirmed plan (either integrating branches into one final PR or keeping linked PRs ready for human merge; run [`../gb-agent/references/merge.md`](../gb-agent/references/merge.md) only if auto-merge was explicitly enabled and all gates pass).
+2. Update the team ledger (`t3_thread_read` is ground truth). Then [update the dependency ledger](../orchestrate/references/dependencies.md#update-the-ledger) and perform each action that `next` prints. Unrelated specialists keep working while one is paused.
+3. Broadcast shared discoveries via `t3_thread_send` to affected running specialists, relay user mid-flight steers, and arbitrate any peer escalation that did not resolve within two exchanges.
+4. When `next` reports every code-writing specialist as `deliverable`, converge per the confirmed plan (either integrating branches into one final PR or keeping linked PRs ready for human merge; run [`../gb-agent/references/merge.md`](../gb-agent/references/merge.md) only if auto-merge was explicitly enabled, `autoMergeAllowed` is true, and all gates pass). If you integrate the branches into one PR, run the integration checks again on the integrated commit.
 
 *Done when the team's shared deliverable is verified, reviewed, and reported to the user with verbatim thread links.*
 
@@ -72,7 +75,8 @@ Read [`../orchestrate/references/steering.md`](../orchestrate/references/steerin
 - Write scope (disjoint): <paths / modules owned by this thread, or "read-only">
 - Starting pointers: <key files, symbols, or tests from recon>
 - Base / convergence: <origin default branch, and whether this merges into a shared integration branch or opens a linked PR>
-- Review gate: <dual-lens | council (high-stakes; use ../council/SKILL.md)>
+- Dependencies: <the dependency records of this task and the `contracts` from the launch action, or "none">
+- Review gate (minimum; the actual diff can raise it): <single-pass | dual-lens | council (use ../council/SKILL.md)>
 - Acceptance bar: <observable checks and behavior required>
 
 ## Team Roster (Peer Coordination)
@@ -85,10 +89,9 @@ Read `<gb-agent-skill-dir>/references/teamwork.md` before messaging a sibling. R
 <active role table from gbstack-agents.md or defaults>
 
 ## Callback (required when done or blocked)
-Call `t3_thread_send` to coordinator thread `<orchestratorThreadId>` with:
-- `status`: `done` | `blocked` | `needs-decision`
-- `branch` and `head` SHA
-- `pr`: PR URL (or `none`)
-- `reviews`: code-review verdict + ui-review verdict (or `n/a`)
-- `confidence`: `high` | `medium` | `low` + concise reasons or blockers
+If you are a producer, publish your contract early as `teamwork.md` describes.
+
+Call `t3_thread_send` to coordinator thread `<orchestratorThreadId>` with the callback object from `<orchestrate-skill-dir>/references/dependencies.md#callback` as JSON, and add in prose:
+- The PR URL, or `none`
+- Concise reasons for the confidence, blockers, and each skipped check
 ```

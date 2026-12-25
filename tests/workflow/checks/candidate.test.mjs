@@ -351,6 +351,12 @@ test("generated tests do not satisfy a required formal check", (t) => {
   manifest.required = ["formal:label"];
   manifest.checks.push(passingFormal(project, "label", inputs));
   assertBlocked(project.gate(manifest), "formal:*", /method/);
+
+  // Without a proof requirement, the generated tests must still pass, but they do not block delivery.
+  manifest.formalCoverage.requirement = "applicable";
+  assert.deepEqual(project.gate(manifest).blockers, []);
+  entry(manifest, "formal:label").outcome = "fail";
+  assertBlocked(project.gate(manifest), "formal:label", /fail/);
 });
 
 function runFixture(script, dir) {
@@ -390,7 +396,7 @@ test("code review overlaps a slow independent test", async (t) => {
   const log = path.join(project.outside, "runs.jsonl");
   const recorded = project.json(RECORD, "begin", "--log", log, "--task", "retry-race",
     "--workflow", "proposed", "--revision", BASELINE.baselineRevision, "--harness", "test 1.0");
-  const fixtures = { "verify:integrated": "slow-test.mjs", "review:combined": "review.mjs" };
+  const fixtures = { "verify:integrated": "slow-fixture.mjs", "review:combined": "review.mjs" };
 
   await runLanes(lanes, async (checkId) => {
     const { owner, revision, inputDigest, command } = entry(manifest, checkId);
@@ -423,7 +429,7 @@ test("a shared database forces serial execution", async (t) => {
   await runLanes(lanes, async (checkId) => {
     if (checkId === "review:combined") return;
     // The fixture exits with 1 if another process holds the database.
-    assert.equal(await runFixture("database-test.mjs", project.outside), 0, checkId);
+    assert.equal(await runFixture("database-fixture.mjs", project.outside), 0, checkId);
   });
 });
 

@@ -11,7 +11,7 @@ Use this guide in `/orchestrate`, `/orchestrate-poteto`, and `/teamwork` to keep
 ## Proactive mid-flight steering
 
 Send a targeted `t3_thread_send` steer to affected running leads whenever:
-1. **Shared contract or discovery**: One lead changes an API shape, type, fixture, or shared assumption that affects sibling threads. Broadcast the concrete delta (exact symbol, file path, expected shape) to only the affected siblings.
+1. **Shared contract or discovery**: One lead changes an API shape, type, fixture, or shared assumption that affects sibling threads. Broadcast the concrete delta (exact symbol, file path, expected shape) to only the affected siblings. If the run has a [dependency ledger](dependencies.md) and the change is to a recorded contract, send the `pause`, `resume`, and `integrate` actions from the ledger instead.
 2. **User course-correction**: The user adjusts scope, priority, or acceptance criteria mid-run. Translate the change into concrete instructions and send it to every affected lead, then update the ledger.
 3. **Drift spotted on check-in**: During a user check-in or `t3_thread_read` inspection, a running lead is heading down the wrong path. Send a short corrective steer immediately.
 
@@ -19,7 +19,9 @@ Send a targeted `t3_thread_send` steer to affected running leads whenever:
 
 | Callback state | Coordinator action |
 | --- | --- |
-| `done`, `high` confidence, clean reviews | Accept and update ledger. If `auto-merge` is enabled and CI is green, read `../../gb-agent/references/merge.md` to land the PR and launch Wave 2+ from `origin/<default>`. Otherwise leave open for human merge and launch Wave 2+ stacked on the upstream branch. |
+| Any callback in a run with a [dependency ledger](dependencies.md) | Update the ledger and perform its actions before you use the rows below. Launch only what the ledger lists. Treat a `done` callback as accepted only if its task is `deliverable`. |
+| `contract-ready` | Launch or resume the consumers that the ledger lists. The producer continues its own work. |
+| `done`, `high` confidence, clean reviews | Accept and update ledger. If `auto-merge` is enabled and CI is green, read `../../gb-agent/references/merge.md` to land the PR and launch Wave 2+ from `origin/<default>`. Otherwise leave open for human merge and launch Wave 2+ stacked on the upstream branch. Never auto-merge a stacked PR. |
 | `medium` confidence, partial verification, or fixable review gap | Inspect with `t3_thread_read` if needed. Send concrete fixes via `t3_thread_send` and increment the thread's steer count. |
 | No new progress after a steer, repeated blocker, `low` confidence, `blocked`, or `needs-decision` | Stop steering that thread and escalate to the user with the verbatim thread `link`, concrete blockers, and options. Keep unaffected threads running. |
 

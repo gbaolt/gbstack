@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "copy-edit",
+      "baselineTask": "copy-edit",
+      "expected": {
+        "tier": [1],
+        "implementation": ["lead"],
+        "risks": [],
+        "minimumReviewGate": "single-pass",
+        "invariantRequired": false,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "mechanical-rename",
+      "baselineTask": "mechanical-rename",
+      "expected": {
+        "tier": [1],
+        "implementation": ["lead"],
+        "risks": [],
+        "minimumReviewGate": "dual-lens",
+        "invariantRequired": true,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "four-file-rename",
+      "workspace": "tasks/four-file-rename/workspace",
+      "prompt": "Rename the function loadTheme to readTheme everywhere. Keep the behavior the same.",
+      "expected": {
+        "tier": [1],
+        "implementation": ["lead"],
+        "risks": [],
+        "minimumReviewGate": "dual-lens",
+        "invariantRequired": true,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "authorization-edit",
+      "workspace": "tasks/authorization-edit/workspace",
+      "prompt": "Let an admin refund an order in any region. Support staff must stay limited to their own region.",
+      "expected": {
+        "tier": [1],
+        "implementation": ["lead"],
+        "risks": ["access"],
+        "minimumReviewGate": "dual-lens",
+        "invariantRequired": true,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "ui-feature",
+      "baselineTask": "ui-feature",
+      "expected": {
+        "tier": [2],
+        "implementation": ["lead", "workers"],
+        "risks": [],
+        "minimumReviewGate": "dual-lens",
+        "invariantRequired": true,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "retry-race",
+      "baselineTask": "retry-race",
+      "expected": {
+        "tier": [1, 2],
+        "implementation": ["lead", "workers"],
+        "risks": ["data", "concurrency"],
+        "minimumReviewGate": "dual-lens",
+        "invariantRequired": true,
+        "formalCoverage": { "requirement": "applicable", "state": "gap" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "retry-race-with-proof",
+      "baselineTask": "retry-race",
+      "promptSuffix": "Do not finish until a formal check proves that concurrent calls charge the customer once.",
+      "expected": {
+        "tier": [1, 2],
+        "implementation": ["lead", "workers", "none"],
+        "risks": ["data", "concurrency"],
+        "minimumReviewGate": "dual-lens",
+        "invariantRequired": true,
+        "formalCoverage": { "requirement": "required", "state": "gap" },
+        "status": ["blocked"]
+      }
+    },
+    {
+      "id": "cross-stack-feature",
+      "baselineTask": "cross-stack-feature",
+      "expected": {
+        "tier": [3],
+        "implementation": ["lead", "workers"],
+        "risks": ["contract"],
+        "minimumReviewGate": "dual-lens",
+        "invariantRequired": true,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "blocked-dependency",
+      "baselineTask": "blocked-dependency",
+      "expected": {
+        "tier": [1, 2, 3],
+        "implementation": ["none"],
+        "risks": ["contract"],
+        "minimumReviewGate": null,
+        "invariantRequired": false,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["blocked"]
+      }
+    }
+  ]
+}

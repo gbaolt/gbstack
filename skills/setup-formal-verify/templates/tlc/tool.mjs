@@ -23,10 +23,13 @@ const OTHER_SECTIONS = [
   "CONSTRAINTS", "INIT", "NEXT", "POSTCONDITION", "SPECIFICATION", "SYMMETRY", "TYPE", "TYPE_CONSTRAINT", "VIEW",
 ];
 
+/** Reads the property names from a plain .cfg file. Rejects any text that TLC could read differently. */
 function enabledProperties(config) {
+  const text = config.replaceAll("\r\n", "\n");
+  if (/[^\x20-\x7e\t\n]/.test(text)) throw new Error("the .cfg file must hold only printable ASCII, tabs, and newlines");
+
   // Words inside a string or a comment are not directives. The first match wins, so each hides the other.
-  // A comment runs to \n, because . would also stop at the Unicode line separators.
-  const directives = config.replace(/"(?:\\.|[^"\\\n])*"|\\\*[^\n]*/g, " ");
+  const directives = text.replace(/"(?:\\.|[^"\\\n])*"|\\\*.*/g, " ");
   if (directives.includes("(*")) throw new Error("the .cfg file must use \\* comments, not (* *) comments");
 
   const enabled = new Set();
@@ -34,6 +37,7 @@ function enabledProperties(config) {
   for (const word of directives.match(/\S+/g) ?? []) {
     if (PROPERTY_SECTIONS.includes(word)) inPropertySection = true;
     else if (OTHER_SECTIONS.includes(word)) inPropertySection = false;
+    else if (inPropertySection && !/^\w+$/.test(word)) throw new Error(`${word} is not a property name in the .cfg file`);
     else if (inPropertySection) enabled.add(word);
   }
   return enabled;

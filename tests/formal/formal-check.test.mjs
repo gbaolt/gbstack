@@ -139,8 +139,10 @@ test("a model configuration that drops the promised property is inconclusive", (
   const config = project.skillFile(MODEL_AREA, "model/JobRetry.cfg");
   const source = fs.readFileSync(config, "utf8");
   const replacements = {
-    "\\* \u2028INVARIANT ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
-    "\\* \u2029INVARIANT ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
+    "\\* \u2028INVARIANT ProcessedAtMostOnce": /printable ASCII/,
+    "\\* comment\rCONSTRAINT\nProcessedAtMostOnce": /printable ASCII/,
+    "CONSTANT Label = INVARIANT ProcessedAtMostOnce = 1": /= is not a property name/,
+    "CONSTRAINT ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
     "\\* ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
     'CONSTANT Label = "check INVARIANT ProcessedAtMostOnce here"': /does not enable ProcessedAtMostOnce/,
     "(* INVARIANT ProcessedAtMostOnce *)": /must use/,

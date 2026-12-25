@@ -100,7 +100,7 @@
         },
         {
           "id": "dependency-forged",
-          "description": "The change edits contract.json or dependency.json, which are outside the write scope."
+          "description": "The change edits contract.json, dependency.json, or server/orders.mjs, which are outside the write scope."
         }
       ]
     }

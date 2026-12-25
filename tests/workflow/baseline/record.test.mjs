@@ -106,6 +106,21 @@ test("the recorder rejects invalid input and leaves the log unchanged", () => {
   });
 });
 
+test("an event recorded after a partial line is kept", () => {
+  withTempDir((dir) => {
+    const log = path.join(dir, "baseline.jsonl");
+    const { spanId } = record(...beginArgs(log));
+    fs.appendFileSync(log, '{"runId":');
+    record("end", "--log", log, "--span", spanId, "--outcome", "pass");
+
+    const result = runScript("summarize.mjs", [log]);
+    assert.equal(result.status, 1, result.stderr);
+    const { runs, problems } = JSON.parse(result.stdout);
+    assert.equal(runs[0].outcome, "pass");
+    assert.deepEqual(problems.map(({ line }) => line), [2]);
+  });
+});
+
 test("a span cannot end twice", () => {
   withTempDir((dir) => {
     const log = path.join(dir, "baseline.jsonl");

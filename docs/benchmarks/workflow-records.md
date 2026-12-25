@@ -4,7 +4,7 @@
 
 ## Run event
 
-A span is one interval of work or waiting. Each line holds one run event. The recorder writes a line with a null `end` when a span starts and a complete line when the span ends. The reader keeps the complete line.
+A span is one interval of work or waiting. Each line holds one run event. The recorder writes a line with a null `end` when a span starts and a complete line when the span ends. The reader keeps the complete line. If that line changes a field that the start recorded, the reader reports a problem and leaves the span open.
 
 | Field | Value |
 | --- | --- |

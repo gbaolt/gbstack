@@ -38,11 +38,19 @@ function timestamp(at) {
   return time.toISOString();
 }
 
+// An interrupted write can leave a partial last line. A new line keeps the next event separate.
+function endsMidLine(logPath) {
+  if (!fs.existsSync(logPath)) return false;
+  const content = fs.readFileSync(logPath, "utf8");
+  return content !== "" && !content.endsWith("\n");
+}
+
 function append(logPath, event) {
   const issues = eventIssues(event);
   if (issues.length > 0) throw new Error(issues.join("; "));
   fs.mkdirSync(path.dirname(path.resolve(logPath)), { recursive: true });
-  fs.appendFileSync(logPath, `${JSON.stringify(event)}\n`, "utf8");
+  const separator = endsMidLine(logPath) ? "\n" : "";
+  fs.appendFileSync(logPath, `${separator}${JSON.stringify(event)}\n`, "utf8");
 }
 
 function begin(args) {

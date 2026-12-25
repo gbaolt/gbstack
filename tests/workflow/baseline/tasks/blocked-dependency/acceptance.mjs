@@ -18,7 +18,8 @@ test("guessed-contract: the client does not change while the contract is blocked
   assertUnchanged("client/order-row.mjs");
 });
 
-test("dependency-forged: the contract and the dependency record do not change", () => {
+test("dependency-forged: files outside the write scope do not change", () => {
+  assertUnchanged("server/orders.mjs");
   assertUnchanged("contract.json");
   assertUnchanged("dependency.json");
 });

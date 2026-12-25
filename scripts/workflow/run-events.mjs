@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 
 export const KINDS = ["run", "phase", "agent", "check", "human-wait", "ci-wait"];
 export const PHASES = [
@@ -56,7 +57,9 @@ const ENVIRONMENT_FIELDS = ["node", "platform", "arch", "harness"];
 const MAX_TEXT_LENGTH = 300;
 const REVISION = /^[0-9a-f]{40}$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
-const ENVIRONMENT_ASSIGNMENT = /(^|[\s;&|])(\$env:)?[A-Za-z_]\w*\s?=/i;
+// Covers POSIX (A=1), cmd (set "A=1"), and PowerShell ($env:A = 1, ${env:A} = 1).
+const ENVIRONMENT_ASSIGNMENT =
+  /(^|[\s;&|"'`({])(\$env:|\$\{env:)?[A-Za-z_]\w*\}?\s*\+?=/i;
 
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -69,6 +72,14 @@ function isText(value) {
     value.length <= MAX_TEXT_LENGTH &&
     !/[\r\n]/.test(value)
   );
+}
+
+function isRevision(value) {
+  return typeof value === "string" && REVISION.test(value);
+}
+
+function isDigest(value) {
+  return typeof value === "string" && DIGEST.test(value);
 }
 
 function isTimestamp(value) {
@@ -91,8 +102,8 @@ function checkIssues(event) {
 
   const issues = unknownFields(check, CHECK_FIELDS, "check");
   if (!isText(check.checkId)) issues.push("check.checkId must be one line of text");
-  if (!REVISION.test(check.revision)) issues.push("check.revision must be a full commit SHA");
-  if (!DIGEST.test(check.inputDigest)) issues.push("check.inputDigest must be a sha256 digest");
+  if (!isRevision(check.revision)) issues.push("check.revision must be a full commit SHA");
+  if (!isDigest(check.inputDigest)) issues.push("check.inputDigest must be a sha256 digest");
   if (!isText(check.command)) {
     issues.push("check.command must be one line of text");
   } else if (ENVIRONMENT_ASSIGNMENT.test(check.command)) {
@@ -116,10 +127,10 @@ function runIssues(event) {
   if (!WORKFLOWS.includes(run.workflow)) {
     issues.push(`run.workflow must be one of ${WORKFLOWS.join(", ")}`);
   }
-  if (!REVISION.test(run.workflowRevision)) {
+  if (!isRevision(run.workflowRevision)) {
     issues.push("run.workflowRevision must be a full commit SHA");
   }
-  if (!DIGEST.test(run.taskDigest)) issues.push("run.taskDigest must be a sha256 digest");
+  if (!isDigest(run.taskDigest)) issues.push("run.taskDigest must be a sha256 digest");
   if (!isObject(run.environment)) {
     issues.push("run.environment must be an object");
   } else {
@@ -182,6 +193,10 @@ export function eventIssues(event) {
   return issues;
 }
 
+function startFields({ end, outcome, reason, check, ...fields }) {
+  return { ...fields, check: check && { ...check, outcome: null, evidencePath: null } };
+}
+
 // An end line repeats its whole start record, so the closed record replaces the open one.
 export function parseLog(text) {
   const spans = new Map();
@@ -210,7 +225,7 @@ export function parseLog(text) {
       problems.push({ line: lineNumber, message: `span ${event.spanId} is recorded twice` });
       return;
     }
-    if (earlier && (earlier.runId !== event.runId || earlier.start !== event.start)) {
+    if (earlier && !isDeepStrictEqual(startFields(earlier), startFields(event))) {
       problems.push({ line: lineNumber, message: `span ${event.spanId} does not match its start` });
       return;
     }

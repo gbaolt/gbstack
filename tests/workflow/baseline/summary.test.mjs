@@ -174,6 +174,11 @@ test("the log rejects records that break the schema", () => {
     span("phase", 2, 1),
     span("phase", 0, 1, { attempt: 0 }),
     checkSpan(0, 1, { command: "TOKEN=abc node --test" }),
+    checkSpan(0, 1, { command: 'set "TOKEN=abc" && node --test' }),
+    checkSpan(0, 1, { command: "$env:TOKEN   = 'abc'; node --test" }),
+    checkSpan(0, 1, { command: "${env:TOKEN} = 'abc'; node --test" }),
+    checkSpan(0, 1, { revision: [REVISION] }),
+    checkSpan(0, 1, { inputDigest: [DIGEST] }),
     checkSpan(0, 1, { evidencePath: null }),
   ];
   for (const event of invalid) {
@@ -181,6 +186,32 @@ test("the log rejects records that break the schema", () => {
     assert.equal(events.length, 0, JSON.stringify(event));
     assert.equal(problems.length, 1, JSON.stringify(event));
   }
+});
+
+test("a check command can use options with values", () => {
+  const event = checkSpan(0, 1, { command: "node --test --test-reporter=dot" });
+  assert.deepEqual(parseLog(toLog([event])).problems, []);
+});
+
+test("an end that changes a start field is reported and the span stays open", () => {
+  const open = checkSpan(0, null);
+  const closed = {
+    ...open,
+    end: at(1),
+    outcome: "pass",
+    check: { ...open.check, outcome: "pass", evidencePath: "evidence/unit.log" },
+  };
+  const changes = [
+    { attempt: 2 },
+    { phase: "implement" },
+    { check: { ...closed.check, inputDigest: `sha256:${"c".repeat(64)}` } },
+  ];
+  for (const change of changes) {
+    const { events, problems } = parseLog(toLog([open, { ...closed, ...change }]));
+    assert.deepEqual(events, [open]);
+    assert.match(problems[0].message, /does not match its start/);
+  }
+  assert.deepEqual(parseLog(toLog([open, closed])), { events: [closed], problems: [] });
 });
 
 test("a second end for one span is reported", () => {

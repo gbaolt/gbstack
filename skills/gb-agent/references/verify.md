@@ -28,7 +28,7 @@ Use the `formalCoverage` field of the routing record as a starting point. If the
 4. For each active record that matches, add its command as a `formal:<area>` check and list it in `required`. Set `state` to `covered` if one of these records has the method `model`, `bounded-code`, or `code-proof`. If the only matches are `generated-tests`, set `state` to `gap`, because they are not proofs. If nothing matches, record the reason. Do not install or start a solver for an unrelated change.
 5. If the check reports `stale`, compare the changed code with the trace table in that skill. Follow [`maintain-formal-verify`](../../maintain-formal-verify/SKILL.md) to update the coverage. `syncCommit` must name a commit that contains the covered code, so commit that code on your feature branch first, and do not push it yet. Then freeze a new candidate. Never advance `syncCommit` only to clear the result.
 
-If `requirement` is `required`, report `blocked` until a check that uses a proof method passes. A draft check and a generated test are not proofs.
+If `requirement` is `required`, report `blocked` until a check that uses a proof method passes. A draft check and a generated test are not proofs. If no active proof check covers the property, do not start Review. If one does, run it together with the reviews in step 5.
 
 ## 4. Plan the checks
 
@@ -63,7 +63,7 @@ Run the check again if its `inputDigest` is null, if you do not know one of thes
 
 ### Use the sequential workflow
 
-If a reviewer cannot read the uncommitted candidate, for example from another machine or a separate clone, do these steps in order.
+If a reviewer cannot read the uncommitted candidate, for example from another machine or a separate clone, or if the user asks for sequential execution, do these steps in order.
 
 1. Run every check and fix the failures.
 2. Commit. If the reviewer needs the branch and the task is not local-only, push the feature branch, but do not open a ready PR. Never push a local-only task. If no reviewer can read the local commit, return `review-pending`.

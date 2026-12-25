@@ -108,6 +108,8 @@ Present the role list with current or default values and the detected options, a
 5. Report the written config path, the active role summary, and whether you changed the instruction file.
 6. Tell the user to run `/setup-gbstack` in each other harness they use. Tell them to run it again after a gbstack update, so the `unslop.md` copy and the Codex block pick up the new rules.
 7. If the working directory is a git repository and `.agents/skills/verify/SKILL.md` does not exist, mention `/setup-verify` once as a one-time command to generate scripted verification for the repository.
+8. If the working directory is a git repository and no `.agents/skills/*/coverage.json` exists, mention `/setup-formal-verify` once as optional. Say that it checks one costly property that involves concurrency, retries, or state transitions, and that `/maintain-formal-verify` keeps the check current after the code changes. Do not run either skill, search for a property, or install a solver from here.
+9. If `node --version` is below 22 or fails, or if `../../scripts/workflow/record.mjs` does not exist relative to this file, tell the user which workflow scripts cannot run. Point to [the install limits](../instruction/SKILL.md#requirements-and-install-limits). This does not block setup.
 
 *Done when the running harness's instruction file holds exactly one current gbstack block, or the user declined it.*
 

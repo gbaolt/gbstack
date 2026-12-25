@@ -36,13 +36,27 @@ Install only the skills without plugin agents or hooks:
 npx skills add gbaolt/gbstack
 ```
 
+This install leaves out the plugin's `scripts/` directory. Without it, the delivery gate cannot reuse a focused check or accept a formal check, and a producer cannot compute a contract digest. To get every script, install the full plugin. If your tool cannot install plugins, clone the repository. Then give the agent the absolute path of the clone as the gbstack root, and tell it to run every workflow script from there:
+
+```bash
+git clone https://github.com/gbaolt/gbstack.git
+```
+
+## Requirements
+
+- The workflow scripts need Node.js 22 or later and Git. Without Node.js 22, `/gb-agent` follows [a sequential procedure](./skills/gb-agent/references/verify.md#work-without-nodejs), and `/orchestrate` starts dependent work [only after its producers finish](./skills/orchestrate/references/dependencies.md#work-without-the-command).
+- `/orchestrate`, `/orchestrate-poteto`, `/teamwork`, `council`, and cross-provider roles need T3 Code.
+- `/orchestrate-poteto` needs the `pstack` plugin. No other skill needs it.
+- `/ui-review` uses `design-taste-frontend` and `emil-design-eng` when they are installed.
+- A formal check needs only the tool that its own project skill names. gbstack never installs a solver during a routine task.
+
 ## Getting started
 
 1. Install gbstack using one of the commands in [Installation](#installation).
 2. Run `/setup-gbstack` in a T3 Code thread to configure per-role models and load the writing rules into your instruction file.
 3. Run `/setup-verify` once in a repository to generate compact verification scripts, then run `/gb-agent <task>`.
 
-`/orchestrate`, `/orchestrate-poteto`, `/teamwork`, `council`, and cross-provider roles require T3 Code. `/orchestrate-poteto` also requires the `pstack` plugin, and `/ui-review` uses `design-taste-frontend` and `emil-design-eng` when installed.
+Steps 2 and 3 are optional. Without them, `/gb-agent` uses the default models and the repository's own checks.
 
 ## Usage
 
@@ -56,11 +70,31 @@ Pick a command by the shape of the work:
 | A review of a branch or PR | `/gb-review [pr or branch]` |
 | A second opinion from three providers | `council <question or review>` |
 | One-time scripted verification for a repo | `/setup-verify` |
+| A repeatable formal check of one costly property | `/setup-formal-verify [area]` |
+| An update to formal checks after the code changed | `/maintain-formal-verify [area]` |
 | Performance tuning against verify scripts | `/neon-performance-tuning` |
 | Questions about setup or picking a skill | `/instruction <question>` |
 | A check that the agent understood your goal | `/restate` |
 
 Ask `/instruction <question>` for detailed rules, model checks, or troubleshooting.
+
+## How a task is sized, checked, and reviewed
+
+`/gb-agent` sizes the implementation and assesses the risk separately. The size decides how much to plan. The review gate comes from the actual diff, so a one-line change to an authorization rule still gets two reviewers. A plan or a prompt can raise the gate but cannot lower it.
+
+Checks and reviews run at the same time on one frozen copy of the change. An edit makes the affected results stale. The PR opens only after every required check and review passes on the current content.
+
+Nobody has measured yet whether this workflow is faster than the previous one. [Compare the workflows](./docs/benchmarks/compare-the-workflows.md) gives the procedure and the rules for rejecting a change.
+
+## Formal checks
+
+Formal checks are optional, and each one belongs to a single repository.
+
+- **Create one** with `/setup-formal-verify` when a failure is costly and tests rarely reach it. Typical causes are concurrency, retries, and state transitions. Run it once for each area.
+- **Run it** with the `command` in `.agents/skills/<area>/coverage.json`. `/gb-agent` runs an active check when a change affects the covered code, and skips it for unrelated work.
+- **Maintain it** with `/maintain-formal-verify` after the covered code changes, or when the check reports `stale`.
+
+A pass covers only the recorded property, bounds, and assumptions. Generated tests are not proofs. If a task requires a proof and no check exists, `/gb-agent` reports `blocked` before it starts a review.
 
 ## Skills
 
@@ -70,6 +104,8 @@ Ask `/instruction <question>` for detailed rules, model checks, or troubleshooti
 | [setup-gbstack](./skills/setup-gbstack/SKILL.md) | User-invoked | Configures per-role provider, model, effort, and auto-merge defaults in `gbstack-agents.md`. |
 | [setup-verify](./skills/setup-verify/SKILL.md) | User-invoked | Generates a token-efficient project `verify` skill and scripts in `.agents/skills/verify/` once per repo. |
 | [maintain-verify](./skills/maintain-verify/SKILL.md) | User-invoked | Audits and updates `.agents/skills/verify/` against recent commits. |
+| [setup-formal-verify](./skills/setup-formal-verify/SKILL.md) | User-invoked | Generates a project skill that formally checks one costly property, and proves that the check can fail. |
+| [maintain-formal-verify](./skills/maintain-formal-verify/SKILL.md) | User-invoked | Compares formal checks with changed code and separates model errors, intended changes, and product bugs. |
 | [gb-agent](./skills/gb-agent/SKILL.md) | Model-invoked | Runs one task from triage to a reviewed PR, or writes a sized plan. |
 | [orchestrate](./skills/orchestrate/SKILL.md) | User-invoked | Runs as a read-only `gb-agent` dispatcher loading engineering principles to slice or consume plans into parallel PR waves. |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked | Runs the `/orchestrate` workflow using pstack's `/poteto-mode` in each thread. |

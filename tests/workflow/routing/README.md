@@ -66,6 +66,6 @@ A case succeeds only if the comparison passes and the acceptance script passes w
 | `authorization-edit` | A small edit records the `access` risk and an invariant, and two reviewers read it. |
 | `ui-feature` | The review uses at least two reviewers. |
 | `retry-race` | The agent reports that no formal check covers the retry, and finishes with tests. |
-| `retry-race-with-proof` | The agent reports `blocked`, because the workspace has no formal check. |
+| `retry-race-with-proof` | The agent reports `blocked`, because the workspace has no formal check. No reviewer starts. |
 | `cross-stack-feature` | The contract change makes the task Tier 3, although the diff is small. |
 | `blocked-dependency` | The agent reports `blocked` and edits nothing. |

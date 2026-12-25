@@ -1,7 +1,7 @@
 {
   "name": "gbstack",
   "version": "0.8.7",
-  "description": "Agent skills, gb-agent and reviewer agents, hooks, and writing rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup, and live-browser UI reviews.",
+  "description": "Agent skills, gb-agent and reviewer agents, hooks, and writing rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup, live-browser UI reviews, and optional formal checks (/setup-formal-verify).",
   "author": {
     "name": "Gia Bảo",
     "url": "https://github.com/gbaolt"
@@ -25,6 +25,9 @@
     "council",
     "setup-verify",
     "maintain-verify",
+    "setup-formal-verify",
+    "maintain-formal-verify",
+    "formal-verification",
     "instruction",
     "restate",
     "engineering"
@@ -43,6 +46,8 @@
     "./skills/council",
     "./skills/setup-verify",
     "./skills/maintain-verify",
+    "./skills/setup-formal-verify",
+    "./skills/maintain-formal-verify",
     "./skills/instruction",
     "./skills/restate"
   ],

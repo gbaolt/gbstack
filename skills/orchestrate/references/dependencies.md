@@ -34,7 +34,7 @@ The ledger is a JSON file. Keep it outside the repository, and do not put prompt
 | `blocked` | The consumer cannot start. |
 | `ready` | The consumer can work. Its result is not proven against the producer's delivered commit. |
 | `stale` | The consumer started, and then the contract changed or the producer withdrew what the consumer needs. |
-| `integrated` | The integration check passed on the current revisions of the producer and the consumer. |
+| `integrated` | The newest callback of the consumer is `done`, and its integration check passed on the current revisions of the producer and the consumer. |
 
 ### Callback
 
@@ -121,7 +121,7 @@ A deliverable task can still have a stacked PR. Leave that PR open until its pro
 
 Do these steps in order on every wakeup:
 
-1. If the callback has the status `done`, confirm that the branch contains the `head` of each producer in its `contracts`. Run `git merge-base --is-ancestor <producer head> <head>`. If the command fails, change the `status` of the callback to `blocked` before you copy it in the next step. The older result then cannot deliver. Ask the thread to integrate the commit and send a new callback with a higher `sequence`.
+1. If the callback has the status `done`, confirm that the branch contains the `head` of each producer in its `contracts`. Run `git merge-base --is-ancestor <producer head> <head>`. If the command fails, change the `status` of the callback to `blocked` before you copy it in the next step. The older result then cannot deliver, and the dependency is no longer `integrated`. Ask the thread to integrate the commit and send a new callback with a higher `sequence`.
 2. Copy the callback object into `callbacks`, and keep the older callbacks. A repeated callback is harmless, because the command uses the highest `sequence`. If the ledger already holds a different callback with the same `task` and `sequence`, do not copy the new one. Ask the thread to send the current state with a higher number.
 3. Read the state of each open PR. If the user or you merged one, add its task to `merged`.
 4. Run `next`. Perform each action, and add it to `sent` immediately after it succeeds. Before you launch a thread, look for its title with `t3_thread_list`, because an earlier turn can have stopped after the launch. If the thread exists, only add the action to `sent`.

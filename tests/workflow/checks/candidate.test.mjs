@@ -91,6 +91,7 @@ function passingManifest(project) {
   return {
     reviewGate: "dual-lens",
     formalCoverage: NO_FORMAL,
+    required: [],
     checks: [
       passing(project, "verify:integrated"),
       passing(project, "review:correctness", { owner: "reviewer-1" }),
@@ -103,6 +104,37 @@ function passingManifest(project) {
       },
     ],
   };
+}
+
+/** Adds an active formal skill that covers src/label.mjs, and returns its input paths. */
+function addFormalSkill(project, area, method) {
+  const skill = `.agents/skills/${area}`;
+  project.write(`${skill}/scripts/check.mjs`, fs.readFileSync(FORMAL_CHECK, "utf8"));
+  project.write(
+    `${skill}/scripts/tool.mjs`,
+    fs.readFileSync(path.join(FIXTURES, "slow-solver.mjs"), "utf8")
+  );
+  project.write(
+    `${skill}/coverage.json`,
+    JSON.stringify({
+      area,
+      status: "active",
+      property: "The label is not empty.",
+      sourcePaths: ["src/label.mjs"],
+      symbols: ["src/label.mjs#label"],
+      assumptions: ["No caller changes the value."],
+      bounds: { timeBudgetSeconds: 1 },
+      method,
+      toolVersion: "slow-solver 1.0.0",
+      command: `node ${skill}/scripts/check.mjs`,
+      syncCommit: project.git("rev-parse", "HEAD"),
+    })
+  );
+  return [skill, "src/label.mjs"];
+}
+
+function passingFormal(project, area, inputs, extra = {}) {
+  return passing(project, `formal:${area}`, { inputs, inputDigest: project.digest(...inputs), ...extra });
 }
 
 function entry(manifest, checkId) {
@@ -243,57 +275,82 @@ test("a second round carries a review only across the files it names", (t) => {
   assertBlocked(project.gate(secondRound()), "review:quality", /src\/label\.mjs/);
 });
 
+test("a planned check that is missing or excluded blocks delivery", (t) => {
+  const project = makeProject(t);
+  const manifest = passingManifest(project);
+  manifest.required = ["verify:behavior", "review:ui"];
+
+  const report = project.gate(manifest);
+  assertBlocked(report, "verify:behavior", /no entry/);
+  assertBlocked(report, "review:ui", /not-applicable/);
+});
+
+test("a directory is not evidence", (t) => {
+  const project = makeProject(t);
+  const manifest = passingManifest(project);
+  entry(manifest, "review:quality").evidencePath = ".";
+  assertBlocked(project.gate(manifest), "review:quality", /evidence file/);
+});
+
+test("untracked work in a submodule stops the freeze", (t) => {
+  const project = makeProject(t);
+  const library = path.join(project.outside, "library");
+  execFileSync("git", ["clone", "-q", project.root, library], { stdio: "pipe" });
+  project.git("-c", "protocol.file.allow=always", "submodule", "--quiet", "add", library, "vendor");
+  project.git("-C", "vendor", "config", "status.showUntrackedFiles", "no");
+  project.freeze();
+
+  project.write("vendor/untracked.mjs", "export {};\n");
+  const result = project.run(CANDIDATE, "freeze");
+  assert.equal(result.status, 2, result.stdout);
+  assert.match(result.stderr, /submodule/);
+});
+
 test("a solver timeout blocks delivery", (t) => {
   const project = makeProject(t);
-  const skill = ".agents/skills/slow-search";
-  const command = `node ${skill}/scripts/check.mjs`;
-  project.write(`${skill}/scripts/check.mjs`, fs.readFileSync(FORMAL_CHECK, "utf8"));
-  project.write(
-    `${skill}/scripts/tool.mjs`,
-    fs.readFileSync(path.join(FIXTURES, "slow-solver.mjs"), "utf8")
-  );
-  project.write(
-    `${skill}/coverage.json`,
-    JSON.stringify({
-      area: "slow-search",
-      status: "active",
-      property: "The price is positive.",
-      sourcePaths: ["src/label.mjs"],
-      symbols: ["src/label.mjs#label"],
-      assumptions: ["None of the callers change the value."],
-      bounds: { timeBudgetSeconds: 1 },
-      method: "bounded-code",
-      toolVersion: "slow-solver 1.0.0",
-      command,
-      syncCommit: project.git("rev-parse", "HEAD"),
-    })
-  );
+  const inputs = addFormalSkill(project, "slow-search", "bounded-code");
+  const manifest = passingManifest(project);
+  const formal = passingFormal(project, "slow-search", inputs);
 
-  const solver = project.run(`${skill}/scripts/check.mjs`, "--evidence-dir", project.outside);
+  const solver = project.run(`${inputs[0]}/scripts/check.mjs`, "--evidence-dir", project.outside);
   assert.equal(solver.status, 2, solver.stderr);
-  const { outcome, reason, method, evidencePath } = JSON.parse(solver.stdout);
+  const { command, outcome, reason, evidencePath } = JSON.parse(solver.stdout);
   assert.equal(outcome, "inconclusive");
   assert.match(reason, /exhausted its budget/);
 
+  manifest.formalCoverage = { requirement: "applicable", state: "covered", reason: "It covers the label." };
+  manifest.required = ["formal:slow-search"];
+  manifest.checks.push({ ...formal, command, outcome, reason, evidencePath });
+  assertBlocked(project.gate(manifest), "formal:slow-search", /exhausted its budget/);
+});
+
+test("a formal result is stale when an ignored file of its skill changes", (t) => {
+  const project = makeProject(t);
+  project.write(".gitignore", "*.local\n");
+  const inputs = addFormalSkill(project, "label", "bounded-code");
+  project.write(`${inputs[0]}/bounds.local`, "1\n");
   const manifest = passingManifest(project);
   manifest.formalCoverage = { requirement: "applicable", state: "covered", reason: "It covers the label." };
-  manifest.checks.push(
-    passing(project, "formal:slow-search", { command, outcome, reason, method, evidencePath })
-  );
-  assertBlocked(project.gate(manifest), "formal:slow-search", /exhausted its budget/);
+  manifest.required = ["formal:label"];
+  manifest.checks.push(passingFormal(project, "label", inputs));
+  assert.deepEqual(project.gate(manifest).blockers, []);
+
+  entry(manifest, "formal:label").inputs = [inputs[0]];
+  assertBlocked(project.gate(manifest), "formal:label", /must also name src\/label\.mjs/);
+
+  entry(manifest, "formal:label").inputs = inputs;
+  project.write(`${inputs[0]}/bounds.local`, "2\n");
+  assertBlocked(project.gate(manifest), "formal:label", /inputs changed/);
 });
 
 test("generated tests do not satisfy a required formal check", (t) => {
   const project = makeProject(t);
+  const inputs = addFormalSkill(project, "label", "generated-tests");
   const manifest = passingManifest(project);
   manifest.formalCoverage = { requirement: "required", state: "gap", reason: "The plan requires a proof." };
-  assertBlocked(project.gate(manifest), "formal:*", /no check uses a method/);
-
-  manifest.checks.push(passing(project, "formal:price", { method: "generated-tests" }));
-  assertBlocked(project.gate(manifest), "formal:*", /no check uses a method/);
-
-  entry(manifest, "formal:price").method = "bounded-code";
-  assert.deepEqual(project.gate(manifest).blockers, []);
+  manifest.required = ["formal:label"];
+  manifest.checks.push(passingFormal(project, "label", inputs));
+  assertBlocked(project.gate(manifest), "formal:*", /method/);
 });
 
 function runFixture(script, dir) {
@@ -317,6 +374,7 @@ function pendingManifest(project, resourcesByCheck) {
   return {
     reviewGate: "single-pass",
     formalCoverage: NO_FORMAL,
+    required: [],
     checks: Object.entries(resourcesByCheck).map(([checkId, resources]) =>
       passing(project, checkId, { outcome: null, evidencePath: null, resources })
     ),

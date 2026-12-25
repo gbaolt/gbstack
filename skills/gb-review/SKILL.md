@@ -13,13 +13,13 @@ Run independent reviewers on a change and merge their reports into one verdict. 
 
 ### 1. Resolve the target
 
-- **A PR number or URL.** Read its base branch and head SHA with the tool that [gb-agent's `pr.md`](../gb-agent/references/pr.md#pick-the-pr-tool-for-the-host) picks for your host. If the current checkout is not on the PR head, fetch the head and run `git worktree add` on it, so the user's checkout stays untouched.
-- **A branch name.** Review it against the default branch.
+- **A PR number or URL.** Read its base branch and head SHA with the tool that [gb-agent's `pr.md`](../gb-agent/references/pr.md#pick-the-pr-tool-for-the-host) picks for your host. Review exactly that commit. If the current checkout is not on the PR head, or if `git status --porcelain --untracked-files=all` lists any change, fetch the head and run `git worktree add` on it. The user's checkout then stays untouched, and local edits stay out of the review.
+- **A branch name.** Review its head commit against the default branch. Use a clean checkout, as for a PR.
 - **A candidate `tree` from the caller.** Review that tree against the base commit. gb-agent passes one while its checks run.
 - **No target.** Review the current branch against its base, plus any uncommitted changes.
 - **A `Review range` from the caller.** Review only the difference between the two trees or commits, as a Round 2 re-review. If the caller names fix files instead of a range, review only those files. Record the earlier findings the caller passes with either one.
 
-If the caller did not pass a `tree`, run `node <this skill>/scripts/candidate.mjs freeze` in the checkout under review. The tree includes staged, unstaged, and untracked files. [The candidate reference](references/candidate.md) defines it. If Node.js is not available, review a commit instead of uncommitted changes.
+If the caller did not pass a `tree`, run `node <this skill>/scripts/candidate.mjs freeze` in the checkout under review. The tree includes staged, unstaged, and untracked files. [The candidate reference](references/candidate.md) defines it. If Node.js 22 or later is not available, review a commit in a clean checkout and use `git rev-parse HEAD^{tree}` as the `tree`.
 
 Record the base commit, the `head` SHA, the `tree`, the review range, and the list of files changed in that range. The base commit is the merge base of the base branch and `HEAD`. Reviewers need the full checkout, not only the diff, so they can trace callers. If a reviewer cannot read the checkout, return `needs-decision` and say so, so the caller can commit first.
 
@@ -69,7 +69,7 @@ Run the UI reviewer when the diff does any of these:
 - Changes design tokens, theme values, global styles, or a shared UI-library component. A one-line change there reaches every screen that uses it.
 - Comes with `UI review: required` from the caller or the user.
 
-Skip the UI reviewer for any other UI change. Examples are copy edits, class or style tweaks inside one existing component, logic-only edits in UI files, and a fix for an earlier UI review finding. The code reviewers still review these changes. gb-agent's Verify step records a screenshot of each changed state ([`verify.md`](../gb-agent/references/verify.md)). The caller can add a UI review below the bar but cannot skip one above it. Record the decision and its reason for the report.
+Skip the UI reviewer for any other UI change. Examples are copy edits, class or style tweaks inside one existing component, and logic-only edits in UI files. The code reviewers still review these changes. gb-agent's Verify step records a screenshot of each changed state ([`verify.md`](../gb-agent/references/verify.md)). The caller can add a UI review below the bar but cannot skip one above it. Record the decision and its reason for the report.
 
 To run the UI reviewer:
 
@@ -79,13 +79,13 @@ To run the UI reviewer:
 
 If `/ui-review` or its companion skills (`design-taste-frontend`, `emil-design-eng`) are not installed, start a read-only reviewer that checks layout, overflow, contrast, responsive viewports, keyboard focus, and interactive states in a live browser. With no runnable app, it marks the verdict `degraded: static-only`.
 
-On a Round 2 re-review, run the UI reviewer again if it returned a blocking finding in round 1, or if the fix changes a surface that it reviewed or crosses the UI bar. Scope it to the review range.
+On a Round 2 re-review, run the UI reviewer again if it returned a blocking finding in round 1, or if the fix changes a surface that it reviewed or crosses the UI bar. Scope it to the review range. This rule applies even when the fix is below the UI bar.
 
 ### 6. Merge the reports
 
 If a reviewer can't start or never reports, return `needs-decision`. Never write its review yourself.
 
-1. Run `candidate.mjs freeze` again. If the `tree` changed since step 1, the reports are stale. Return `needs-decision` and name the changed files. Do not return `PASS`.
+1. Run `candidate.mjs freeze` again. Without Node.js, confirm that the checkout is still clean and read `git rev-parse HEAD^{tree}` again. If the `tree` changed since step 1, the reports are stale. Return `needs-decision` and name the changed files. Do not return `PASS`.
 2. Merge duplicate findings. Rank a finding that two reviewers raised above one that only one reviewer raised.
 3. Check each finding against the code before you keep it. Drop a finding the code doesn't support, and record why.
 4. Return `BLOCK` if any blocking finding holds. Otherwise return `PASS`.

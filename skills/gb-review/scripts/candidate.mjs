@@ -12,7 +12,7 @@ const USAGE = `Usage:
   candidate.mjs lanes <manifest>
   candidate.mjs gate [--committed] <manifest>`;
 
-// An install that copies only the skills has no scripts directory. Focused results are then stale.
+// An install that copies only the skills has no scripts directory. Results with inputs are then stale.
 const digestPaths = await import("../../../scripts/workflow/digest.mjs").then(
   (module) => module.digestPaths,
   () => null
@@ -48,10 +48,10 @@ function treeDigest(tree) {
   return `sha256:${createHash("sha256").update(tree).digest("hex")}`;
 }
 
-// Submodule status fields look like S.M. or S..U when the submodule holds uncommitted work.
+// Asks each submodule directly, because its own configuration can hide untracked files from the parent.
 function assertCleanSubmodules(root) {
-  const status = git(["status", "--porcelain=v2", "--ignore-submodules=none"], { cwd: root });
-  if (/^[12u] \S+ S.(?:M.|.U) /m.test(status)) {
+  const status = "git status --porcelain --untracked-files=all --ignore-submodules=none";
+  if (git(["submodule", "--quiet", "foreach", "--recursive", status], { cwd: root }).trim() !== "") {
     throw new Error("a submodule has uncommitted changes, which the candidate tree cannot include");
   }
 }
@@ -100,8 +100,8 @@ function entryIssues(entry) {
   }
   if (entry.inputs !== undefined) {
     if (!isTextList(entry.inputs)) issues.push("inputs must be a list of paths");
-    if (!entry.checkId.startsWith("verify:") || entry.checkId === INTEGRATED_CHECK) {
-      issues.push("only a focused verify check can have inputs");
+    if (!/^(verify|formal):/.test(entry.checkId) || entry.checkId === INTEGRATED_CHECK) {
+      issues.push("only a focused verify check or a formal check can have inputs");
     }
   }
   if (entry.carry !== undefined) {
@@ -123,6 +123,9 @@ function readManifest(file) {
   const { requirement, state, reason } = manifest?.formalCoverage ?? {};
   if (!FORMAL_REQUIREMENTS.includes(requirement) || !FORMAL_STATES.includes(state) || !isText(reason)) {
     issues.push("formalCoverage needs a valid requirement, a valid state, and a reason");
+  }
+  if (!Array.isArray(manifest?.required) || !manifest.required.every(isText)) {
+    issues.push("required must be a list of check IDs, which can be empty");
   }
   if (!Array.isArray(manifest?.checks)) {
     issues.push("checks must be a list");
@@ -162,7 +165,6 @@ function changedFiles(root, fromTree, toTree) {
 
 // Returns why the result does not describe the candidate, or null when it does.
 function freshnessBlocker(root, candidate, { inputDigest, inputs, carry }) {
-  if (inputDigest === candidate.inputDigest) return null;
   if (inputs) {
     if (!digestPaths) return "stale, because this install cannot compute its input digest";
     try {
@@ -172,46 +174,78 @@ function freshnessBlocker(root, candidate, { inputDigest, inputs, carry }) {
     }
     return "stale, because its inputs changed after it ran";
   }
+  if (inputDigest === candidate.inputDigest) return null;
   if (carry) {
     if (treeDigest(carry.tree) !== inputDigest) return "stale, because carry names a different tree";
-    const uncovered = changedFiles(root, carry.tree, candidate.tree).filter(
-      (file) => !carry.files.includes(file)
-    );
+    let changed;
+    try {
+      changed = changedFiles(root, carry.tree, candidate.tree);
+    } catch {
+      return "stale, because the tree that carry names cannot be read";
+    }
+    const uncovered = changed.filter((file) => !carry.files.includes(file));
     if (uncovered.length === 0) return null;
     return `stale, because carry does not cover these changes: ${uncovered.join(", ")}`;
   }
   return "stale, because the candidate changed after it ran";
 }
 
+function readCoverage(root, checkId) {
+  const skill = `.agents/skills/${checkId.slice("formal:".length)}`;
+  try {
+    const { method, sourcePaths } = JSON.parse(
+      fs.readFileSync(path.join(root, skill, "coverage.json"), "utf8")
+    );
+    return { method, inputs: [skill, ...sourcePaths] };
+  } catch {
+    return null;
+  }
+}
+
+// A formal check reads raw bytes and ignored files, which the candidate tree does not record.
+function formalInputsBlocker(root, { checkId, inputs = [] }) {
+  const coverage = readCoverage(root, checkId);
+  if (!coverage) return "its coverage.json cannot be read";
+  const missing = coverage.inputs.filter((input) => !inputs.includes(input));
+  return missing.length > 0 ? `inputs must also name ${missing.join(", ")}` : null;
+}
+
+function isFile(file) {
+  return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+}
+
 function resultBlocker(root, candidate, entry) {
   if (entry.outcome === null) return "no result";
   if (entry.outcome !== "pass") return `${entry.outcome}: ${entry.reason ?? "no reason recorded"}`;
-  if (!isText(entry.evidencePath) || !fs.existsSync(path.resolve(root, entry.evidencePath))) {
+  if (!isText(entry.evidencePath) || !isFile(path.resolve(root, entry.evidencePath))) {
     return "a pass needs an evidence file";
   }
-  return freshnessBlocker(root, candidate, entry);
+  const formalBlocker = entry.checkId.startsWith("formal:") ? formalInputsBlocker(root, entry) : null;
+  return formalBlocker ?? freshnessBlocker(root, candidate, entry);
 }
 
-function gate(root, { reviewGate, formalCoverage, checks }, { committed }) {
+function gate(root, { reviewGate, formalCoverage, required: planned, checks }, { committed }) {
   const candidate = freeze(root);
   const blockers = [];
   const block = (checkId, reason) => blockers.push({ checkId, reason });
-  const required = [INTEGRATED_CHECK, ...REVIEWS_BY_GATE[reviewGate]];
+  const required = new Set([INTEGRATED_CHECK, ...REVIEWS_BY_GATE[reviewGate], ...planned]);
 
-  for (const checkId of [...required, UI_REVIEW]) {
+  for (const checkId of new Set([...required, UI_REVIEW])) {
     if (!checks.some((entry) => entry.checkId === checkId)) block(checkId, "no entry");
   }
 
   const formalRequired = formalCoverage.requirement === "required" || formalCoverage.state === "covered";
-  const formalChecks = checks.filter(({ checkId }) => checkId.startsWith("formal:"));
-  if (formalRequired && !formalChecks.some(({ method }) => FORMAL_METHODS.includes(method))) {
-    block("formal:*", "no check uses a method that satisfies the formal requirement");
+  const hasProof = [...required].some(
+    (checkId) =>
+      checkId.startsWith("formal:") && FORMAL_METHODS.includes(readCoverage(root, checkId)?.method)
+  );
+  if (formalRequired && !hasProof) {
+    block("formal:*", "required names no check whose method satisfies the formal requirement");
   }
-  if (formalRequired) required.push(...formalChecks.map(({ checkId }) => checkId));
 
   for (const entry of checks) {
     const excluded = entry.outcome === "not-applicable" && isText(entry.reason);
-    if (excluded && !required.includes(entry.checkId)) continue;
+    if (excluded && !required.has(entry.checkId)) continue;
     const reason = resultBlocker(root, candidate, entry);
     if (reason) block(entry.checkId, reason);
   }

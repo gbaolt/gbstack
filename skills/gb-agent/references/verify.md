@@ -25,14 +25,14 @@ Use the `formalCoverage` field of the routing record as a starting point. If the
 1. List the changed paths with `git diff --name-status --no-renames <base commit> <tree>`. The `--no-renames` flag shows both the old path and the new path of a renamed file.
 2. Compare the list with `sourcePaths` in every `.agents/skills/*/coverage.json`. Compare the covered files with `syncCommit` too, because an older commit can also have changed them.
 3. Look for changes outside those paths that can break a covered property. Examples are a function that a covered file calls, a new writer of the same state, and a dependency version in the lockfile.
-4. If an active record matches, set `state` to `covered` and add its command as a `formal:<area>` check. If nothing matches, record the reason. Do not install or start a solver for an unrelated change.
+4. If an active record matches, set `state` to `covered` and add its command as a `formal:<area>` check. Add one check for each matching area. If nothing matches, record the reason. Do not install or start a solver for an unrelated change.
 5. If the check reports `stale`, compare the changed code with the trace table in that skill. Follow [`maintain-formal-verify`](../../maintain-formal-verify/SKILL.md) to update the coverage. `syncCommit` must name a commit that contains the covered code, so commit that code on your feature branch first, and do not push it yet. Then freeze a new candidate. Never advance `syncCommit` only to clear the result.
 
 If `requirement` is `required`, report `blocked` until a check that uses a proof method passes. A draft check and a generated test are not proofs.
 
 ## 4. Plan the checks
 
-Write the check manifest outside the repository. Give each check one owner and list the resources that it changes or needs alone, such as `database:test`, `browser`, `port:3000`, or `build-output`. Include these checks:
+Write the check manifest outside the repository. Give each check one owner and list the resources that it changes or needs alone, such as `database:test`, `browser`, `port:3000`, or `build-output`. List every check that this diff needs in `required` before you run anything, so the gate can report one that is missing. Include these checks:
 
 - **`verify:integrated`.** The repository's own checks on the integrated result, such as typecheck, lint, unit and integration tests, and build. Always run it, even when every worker check passed. Use quiet flags, or send the log to a file outside the repository. Read only the exit code and the summary on a pass, and the last 30 lines on a failure.
 - **`verify:<name>`.** Any check that you want to run or reuse on its own. Give broad checks to `verifiers` subagents with clear pass and fail criteria.
@@ -40,7 +40,7 @@ Write the check manifest outside the repository. Give each check one owner and l
 - **`formal:<area>`.** Each check from step 3.
 - **The reviews.** [`review.md`](review.md) selects them.
 
-For a UI change, capture a screenshot of each affected state before you start the UI review, and pass the paths to the reviewer. The screenshots are the only rendered evidence when the change is below the UI bar in [`gb-review`](../../gb-review/SKILL.md#5-run-the-ui-reviewer-when-the-change-crosses-the-ui-bar).
+For a UI change, `verify:behavior` captures a screenshot of each affected state. List it before `review:ui`, and give both the same resource, such as `ui-screenshots`, so the UI reviewer gets the paths. The code reviewers do not wait for the screenshots. The screenshots are the only rendered evidence when the change is below the UI bar in [`gb-review`](../../gb-review/SKILL.md#5-run-the-ui-reviewer-when-the-change-crosses-the-ui-bar).
 
 For performance work, repeat the baseline command and confirm that the bottleneck moved without regressions. Run the measurement alone after the other checks end, because concurrent work changes the timing. A formal result says nothing about response time.
 
@@ -63,12 +63,22 @@ Run the check again if its `inputDigest` is null, if you do not know one of thes
 
 ### Use the sequential workflow
 
-If a reviewer cannot read the uncommitted candidate, for example from another machine or a separate clone, do these steps in order. Do the same if Node.js 22 or later is not available, and compare tree SHAs by hand with `git rev-parse HEAD^{tree}`.
+If a reviewer cannot read the uncommitted candidate, for example from another machine or a separate clone, do these steps in order.
 
 1. Run every check and fix the failures.
-2. Commit. Push the feature branch if the reviewer needs it, but do not open a ready PR.
+2. Commit. If the reviewer needs the branch and the task is not local-only, push the feature branch, but do not open a ready PR. Never push a local-only task. If no reviewer can read the local commit, return `review-pending`.
 3. Run the reviews on that commit.
 4. Run the delivery gate, and then open the PR.
+
+### Work without Node.js
+
+`candidate.mjs` needs Node.js 22 or later. Without it, follow the sequential workflow and replace the script as follows:
+
+1. Commit before you run the checks. Confirm that `git status --porcelain --untracked-files=all` prints nothing, and record `git rev-parse HEAD^{tree}` as the candidate.
+2. Run the checks one after another, and do not reuse worker results.
+3. In place of the gate, confirm that the status is still empty and that the tree SHA is the same. Then confirm that every check in the [required table](../../gb-review/references/candidate.md#check-manifest) has the outcome `pass` and an evidence file for that tree.
+
+If you cannot confirm one of these facts, report `blocked`.
 
 ## 6. Run the delivery gate
 

@@ -27,7 +27,7 @@ The candidate does not include ignored files, such as installed dependencies and
 
 ## Check manifest
 
-The manifest is a JSON file. Keep it outside the repository, because a new file changes the candidate. This example shows one check that has not run and one excluded review:
+The manifest is a JSON file. Keep it outside the repository, because a new file changes the candidate. This partial example shows one check that has not run and one excluded review:
 
 ```json
 {
@@ -37,6 +37,7 @@ The manifest is a JSON file. Keep it outside the repository, because a new file 
 		"state": "not-applicable",
 		"reason": "No changed path has formal coverage."
 	},
+	"required": ["verify:behavior"],
 	"checks": [
 		{
 			"checkId": "verify:integrated",
@@ -63,14 +64,13 @@ The manifest is a JSON file. Keep it outside the repository, because a new file 
 }
 ```
 
-`reviewGate` and `formalCoverage` use the values of the gb-agent routing record. Each check has the seven fields of a [check result](../../../docs/benchmarks/workflow-records.md#check-result) and these fields:
+`reviewGate` and `formalCoverage` use the values of the gb-agent routing record. `required` lists every check ID that this diff needs beyond the ones that the gate always requires. Write it while you plan the checks. The gate reports a listed check that has no entry, and it does not accept `not-applicable` for one. Each check has the seven fields of a [check result](../../../docs/benchmarks/workflow-records.md#check-result) and these fields:
 
 | Field | Value |
 | --- | --- |
 | `resources` | A list of the things that the check changes or needs alone. Use the same name for the same resource. An empty list means that the check is independent. |
 | `reason` | One line. Required for `not-applicable`. Add it to every outcome except `pass`. |
-| `method` | The `method` that a formal check prints. Only a `formal:` check has it. |
-| `inputs` | The input paths of a reused focused check, relative to the repository root. Its `inputDigest` then comes from `scripts/workflow/record.mjs digest`. |
+| `inputs` | The input paths of a formal check or a reused focused check, relative to the repository root. Its `inputDigest` then comes from `scripts/workflow/record.mjs digest`. |
 | `carry` | The reason that a review from an earlier candidate still applies |
 
 `checkId` has a fixed prefix:
@@ -81,17 +81,19 @@ The manifest is a JSON file. Keep it outside the repository, because a new file 
 | `review:combined` | For `single-pass` |
 | `review:correctness` and `review:quality` | For `dual-lens` |
 | `review:council` | For `council` |
-| `review:ui` | Always. It can be `not-applicable` with a reason. |
-| `formal:<area>` | When `requirement` is `required` or `state` is `covered`. At least one check must use the method `model`, `bounded-code`, or `code-proof`. |
-| `verify:<name>` | When the manifest lists it. It can be `not-applicable` with a reason. |
+| `review:ui` | Always. It can be `not-applicable` with a reason, unless `required` lists it. |
+| `formal:<area>` | When `required` lists it. If `requirement` is `required` or `state` is `covered`, `required` must list a check whose `coverage.json` has the method `model`, `bounded-code`, or `code-proof`. |
+| `verify:<name>` | When `required` lists it. Any other listed check must pass or be `not-applicable` with a reason. |
 
 A review with the verdict `PASS` has the outcome `pass`, and `BLOCK` is `fail`. A reviewer that stops or never reports is `inconclusive`. Save each report outside the repository and use its path as `evidencePath`.
 
 ## When a result is stale
 
-A result applies when its `inputDigest` equals the digest of the current candidate. The gate accepts an older result in two cases.
+A result without `inputs` applies when its `inputDigest` equals the digest of the current candidate. The gate accepts an older result in the two cases below.
 
-**A focused check with `inputs`.** The gate computes the digest of those paths again and compares it. List every source, test, configuration, and lockfile that can change the result. The gate cannot find a path that you left out. `verify:integrated` cannot use `inputs`. An install that has only the skills cannot compute this digest, so every focused check must run again there.
+### Name the inputs of a check
+
+For a check with `inputs`, the gate computes the digest of those paths again and compares it. List every source, test, configuration, and lockfile that can change the result. The gate cannot find a path that you left out. `verify:integrated` cannot use `inputs`. An install that has only the skills cannot compute this digest, so every focused check must run again there, and the gate blocks each formal check. Install the full plugin to deliver a change that needs a formal check.
 
 ### Carry a review forward
 
@@ -112,9 +114,9 @@ The gate lists every file that changed between that tree and the candidate. If `
 `check.mjs` prints more fields than the check result has. Map them as follows, both in the manifest and for `scripts/workflow/record.mjs`:
 
 - Copy `checkId`, `owner`, `revision`, `command`, `outcome`, and `evidencePath`.
-- Use the `inputDigest` of the candidate that the check ran on. The candidate includes every tracked or untracked file that the check reads, and the recorder needs a digest before the check prints one.
+- Set `inputs` to the skill directory, `.agents/skills/<area>`, and every entry of `sourcePaths` in its `coverage.json`. Before the check starts, run `scripts/workflow/record.mjs digest` on those paths from the repository root, and use the result as `inputDigest`. This digest covers raw bytes and ignored files, which the candidate tree does not record. The recorder also needs a digest before the check prints its own.
 - Put `reason` beside `outcome` in the manifest. For the recorder, pass one line of at most 300 characters with `end --reason`.
-- Keep `method` in the manifest. The recorder rejects it.
+- Leave out `method`. The gate reads it from `coverage.json`, and the recorder rejects it.
 - Save the JSON output beside the tool log. It holds the digest that the check computed itself.
 
 ## Record the timing
@@ -124,4 +126,4 @@ Record timing only when the caller gives you a log file and a `runId`. [Workflow
 - Record one `check` span for each manifest check, with the phase `verify` or `review`. `overlapMs.check` then shows how long the reviews and the tests ran together.
 - Record one `agent` span for each reviewer or verifier that you start.
 - Record one `phase` span for `verify` and one for `review` in each round. Set `attempt` to the round number.
-- Leave out `resources`, `inputs`, and `carry`. The recorder rejects them.
+- Leave out `required`, `resources`, `inputs`, and `carry`. The recorder rejects them.

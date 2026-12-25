@@ -4,7 +4,7 @@
 
 ## Command
 
-`node <gbstack skills>/orchestrate/scripts/dispatch.mjs next <ledger.json>` prints one JSON object with `actions`, `dependencies`, and `tasks`. Exit code 0 means that the command succeeded. Exit code 2 means that the ledger is invalid, and the error names the entry to correct.
+`node <gbstack root>/skills/orchestrate/scripts/dispatch.mjs next <ledger.json>` prints one JSON object with `actions`, `dependencies`, and `tasks`. `<gbstack root>` is the directory that holds `skills/`. Exit code 0 means that the command succeeded. Exit code 2 means that the ledger is invalid, and the error names the entry to correct.
 
 ## Ledger
 
@@ -14,7 +14,7 @@ The ledger is a JSON file. Keep it outside the repository, and do not put prompt
 | --- | --- |
 | `tasks` | A list of unique task IDs, such as `orders-api` |
 | `dependencies` | One [dependency](#dependency) for each producer and consumer pair |
-| `callbacks` | Every [callback](#callback), as the thread sent it |
+| `callbacks` | Every [callback](#callback), as the thread sent it, except for a `done` that [fails the ancestry check](#update-the-ledger) |
 | `sent` | Every action that you performed, copied from `actions` in the order in which you performed them |
 | `merged` | The IDs of the tasks whose PR has merged |
 
@@ -88,7 +88,7 @@ The message can also hold prose for the coordinator, such as the PR URL and the 
 
 ### Contract digest
 
-The `inputDigest` of a contract covers its types, its fixtures, and the files of its contract checks. The producer computes it with `node <gbstack root>/scripts/workflow/record.mjs digest <path>...` and uses the same value in the contract and in the contract check results. `<gbstack root>` is the directory that holds `skills/`. A consumer copies the value that it received. It does not compute the value again, because line endings can differ between checkouts.
+The `inputDigest` of a contract covers its types, its fixtures, and the files of its contract checks. The producer computes it with `node <gbstack root>/scripts/workflow/record.mjs digest <path>...` and uses the same value in the contract and in the contract check results. A consumer copies the value that it received. It does not compute the value again, because line endings can differ between checkouts.
 
 If any of these files changes, the producer publishes a higher `contractRevision`. The command treats two digests for one revision as a contract change.
 
@@ -121,7 +121,7 @@ A deliverable task can still have a stacked PR. Leave that PR open until its pro
 
 Do these steps in order on every wakeup:
 
-1. If the callback has the status `done`, confirm that the branch contains the `head` of each producer in its `contracts`. Run `git merge-base --is-ancestor <producer head> <head>`. If the command fails, do not record the callback, and ask the thread to integrate the commit and report again.
+1. If the callback has the status `done`, confirm that the branch contains the `head` of each producer in its `contracts`. Run `git merge-base --is-ancestor <producer head> <head>`. If the command fails, change the `status` of the callback to `blocked` before you copy it in the next step. The older result then cannot deliver. Ask the thread to integrate the commit and send a new callback with a higher `sequence`.
 2. Copy the callback object into `callbacks`, and keep the older callbacks. A repeated callback is harmless, because the command uses the highest `sequence`. If the ledger already holds a different callback with the same `task` and `sequence`, do not copy the new one. Ask the thread to send the current state with a higher number.
 3. Read the state of each open PR. If the user or you merged one, add its task to `merged`.
 4. Run `next`. Perform each action, and add it to `sent` immediately after it succeeds. Before you launch a thread, look for its title with `t3_thread_list`, because an earlier turn can have stopped after the launch. If the thread exists, only add the action to `sent`.

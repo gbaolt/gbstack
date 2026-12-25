@@ -15,7 +15,6 @@ Escalate to the coordinator thread (`orchestratorThreadId`) instead of messaging
 - Work requires expanding or changing your disjoint write scope.
 - Two siblings disagree on a design or contract decision after two exchanges.
 - A sibling is unresponsive or blocked on a product decision.
-
 - You publish or change a contract that a dependency record names, or you need a change to one that you consume.
 
 ## Work with a dependency record

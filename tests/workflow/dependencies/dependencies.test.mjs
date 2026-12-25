@@ -267,6 +267,20 @@ test("delivery needs an integration pass for the delivered candidate", () => {
   assert.equal(taskOf(ledger, "orders-client").deliverable, true);
 });
 
+test("a newer callback that the coordinator records as blocked withdraws the earlier delivery", () => {
+  const ledger = newLedger();
+  dispatch(ledger);
+  receive(ledger, published, delivered);
+  const done = consumerDone(ledger, "orders-client", 1, digest("d"));
+  receive(ledger, done);
+  assert.equal(taskOf(ledger, "orders-client").deliverable, true);
+
+  // The rebased head no longer contains the producer commit, so the ancestry check failed.
+  receive(ledger, { ...done, sequence: 2, head: sha("e"), status: "blocked" });
+  assert.equal(taskOf(ledger, "orders-client").deliverable, false);
+  assert.equal(taskOf(ledger, "orders-client").autoMergeAllowed, false);
+});
+
 test("a new producer head needs a new integration check", () => {
   const ledger = newLedger();
   dispatch(ledger);

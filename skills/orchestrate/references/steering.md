@@ -19,7 +19,7 @@ Send a targeted `t3_thread_send` steer to affected running leads whenever:
 
 | Callback state | Coordinator action |
 | --- | --- |
-| Any callback in a run with a [dependency ledger](dependencies.md) | Update the ledger and perform its actions before you use the rows below. Launch only what the ledger lists. Treat a `done` callback as accepted only if its task is `deliverable`. |
+| Any callback in a run with a [dependency ledger](dependencies.md) | Update the ledger and perform its actions before you use the rows below. The ledger replaces the launch rules below: launch only what it lists. Treat a `done` callback as accepted only if its task is `deliverable`, and auto-merge only if `autoMergeAllowed` is true. After a merge, add the task to `merged` and run `next` again. |
 | `contract-ready` | Launch or resume the consumers that the ledger lists. The producer continues its own work. |
 | `done`, `high` confidence, clean reviews | Accept and update ledger. If `auto-merge` is enabled and CI is green, read `../../gb-agent/references/merge.md` to land the PR and launch Wave 2+ from `origin/<default>`. Otherwise leave open for human merge and launch Wave 2+ stacked on the upstream branch. Never auto-merge a stacked PR. |
 | `medium` confidence, partial verification, or fixable review gap | Inspect with `t3_thread_read` if needed. Send concrete fixes via `t3_thread_send` and increment the thread's steer count. |

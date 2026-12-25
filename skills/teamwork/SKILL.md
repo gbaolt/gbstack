@@ -46,7 +46,7 @@ Show each contract and its revision with the roster, because approval of the ros
 2. Create the [dependency ledger](../orchestrate/references/dependencies.md) file outside the repository, with one task for each specialist. Run `dispatch.mjs next`, and launch a specialist for each `launch` action via `t3_thread_launch` or `create_threads`. The other specialists stay in the roster until their dependencies allow them to start:
    - **Code-writing specialists**: set `workspaceStrategy` to a dedicated git worktree from `origin/<default>` with `startFromOrigin: true` (or local default if no remote exists). For a consumer, [choose the base](../orchestrate/references/dependencies.md#choose-the-workspace-base) from the action.
    - **Read-only specialists**: omit `workspaceStrategy` so they run in the project root.
-   - **Kickoff**: build each prompt from the [Specialist kickoff template](#specialist-kickoff-template), including the full planned sibling table, `orchestratorThreadId`, the task's dependency records with their `contracts`, and paths to `../gb-agent/references/teamwork.md`.
+   - **Kickoff**: build each prompt from the [Specialist kickoff template](#specialist-kickoff-template), including the full planned sibling table, `orchestratorThreadId`, the task's dependency records with their `contracts`, and the absolute paths to `skills/gb-agent/` and `skills/orchestrate/`.
 3. Print the team **ledger** (role, verbatim clickable thread `link`, scope, branch, status, PR URL, steer count), remind the user they can steer any running specialist mid-flight, and end the turn. Never poll spawned threads.
 
 *Done when every `launch` action is performed, added to `sent`, and shown in the team ledger.*
@@ -91,10 +91,7 @@ Read `<gb-agent-skill-dir>/references/teamwork.md` before messaging a sibling. R
 ## Callback (required when done or blocked)
 If you are a producer, publish your contract early as `teamwork.md` describes.
 
-Call `t3_thread_send` to coordinator thread `<orchestratorThreadId>` with the callback object from `<orchestrate-skill-dir>/references/dependencies.md#callback` and:
-- `status`: `contract-ready` | `done` | `blocked` | `needs-decision` | `review-pending`
-- `branch` and `head` SHA
-- `pr`: PR URL (or `none`)
-- `reviews`: code-review verdict + ui-review verdict (or `n/a`)
-- `confidence`: `high` | `medium` | `low` + concise reasons or blockers
+Call `t3_thread_send` to coordinator thread `<orchestratorThreadId>` with the callback object from `<orchestrate-skill-dir>/references/dependencies.md#callback` as JSON, and add in prose:
+- The PR URL, or `none`
+- Concise reasons for the confidence, blockers, and each skipped check
 ```

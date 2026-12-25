@@ -234,6 +234,27 @@ test("a result against fixtures cannot deliver before the producer delivers", ()
   assert.equal(taskOf(ledger, "orders-client").deliverable, false);
 });
 
+test("a fixture result cannot deliver when the producer delivers the commit that it published", () => {
+  const ledger = newLedger();
+  dispatch(ledger);
+  receive(ledger, published);
+  receive(ledger, consumerDone(ledger, "orders-client", 1, digest("d")));
+  const actions = receive(ledger, { ...delivered, head: published.head });
+  assert.deepEqual(summary(actions), ["integrate orders-client", "launch orders-report"]);
+  assert.equal(taskOf(ledger, "orders-client").deliverable, false);
+
+  receive(ledger, consumerDone(ledger, "orders-client", 2, digest("e")));
+  assert.equal(taskOf(ledger, "orders-client").deliverable, true);
+});
+
+test("a finished producer without a candidate digest releases no behavior consumer", () => {
+  const ledger = newLedger();
+  dispatch(ledger);
+  receive(ledger, published);
+  assert.deepEqual(receive(ledger, { ...delivered, inputDigest: null }), []);
+  assert.equal(taskOf(ledger, "orders-api").deliverable, false);
+});
+
 test("delivery needs an integration pass for the delivered candidate", () => {
   const ledger = newLedger();
   dispatch(ledger);
@@ -310,6 +331,15 @@ test("the ledger rejects a cycle and conflicting callbacks", () => {
   const conflicting = newLedger();
   conflicting.callbacks.push(published, { ...published, head: sha("f") });
   assert.throws(() => nextStep(conflicting), /two different callbacks/);
+});
+
+test("the ledger rejects a pass or a fail without evidence", () => {
+  for (const outcome of ["pass", "fail"]) {
+    const ledger = newLedger();
+    const result = { ...check("contract:orders", CONTRACT_2.inputDigest, outcome), evidencePath: null };
+    ledger.callbacks.push({ ...published, checks: [result] });
+    assert.throws(() => nextStep(ledger), /evidencePath/);
+  }
 });
 
 test("the command prints the next step and rejects an invalid ledger", (t) => {

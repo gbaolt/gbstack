@@ -53,7 +53,8 @@ A lead sends this object in its callback message. The example reports a finished
 		"orders-api": {
 			"contractRevision": 2,
 			"inputDigest": "<digest of the contract>",
-			"head": "<producer commit that this branch contains>"
+			"head": "<producer commit that this branch contains>",
+			"live": true
 		}
 	},
 	"checks": [
@@ -76,9 +77,9 @@ A lead sends this object in its callback message. The example reports a finished
 | --- | --- |
 | `sequence` | 1 for the first callback of a task, and one more for each later callback. The highest number is the current report. |
 | `status` | `contract-ready`, `done`, `blocked`, `needs-decision`, or `review-pending` |
-| `inputDigest` | The digest of the delivered candidate, or null before the delivery gate passes |
+| `inputDigest` | The digest of the delivered candidate, or null before the delivery gate passes. A `done` callback without it cannot deliver. |
 | `contract` | The `contractRevision` and `inputDigest` that this task publishes, or null. A producer repeats it in every `contract-ready` and `done` callback. |
-| `contracts` | For each producer, the contract and the commit that this result used. Use an empty object if the task has no producer. |
+| `contracts` | For each producer, the entry from the newest coordinator message that this result used, including `live`. Use an empty object if the task has no producer. |
 | `checks` | The contract checks of a producer and the integration checks of a consumer, as [check results](../../../docs/benchmarks/workflow-records.md#check-result) |
 | `reviews` | The outcomes of the `code` and `ui` reviews, or an empty object before Review. `code` must be `pass` to deliver, and `ui` can be `not-applicable`. |
 | `confidence` | `high`, `medium`, or `low` |
@@ -87,7 +88,7 @@ The message can also hold prose for the coordinator, such as the PR URL and the 
 
 ### Contract digest
 
-The `inputDigest` of a contract covers its types, its fixtures, and the files of its contract checks. The producer computes it with `node <gbstack root>/scripts/workflow/record.mjs digest <path>...` and uses the same value in the contract and in the contract check results. A consumer copies the value that it received. It does not compute the value again, because line endings can differ between checkouts.
+The `inputDigest` of a contract covers its types, its fixtures, and the files of its contract checks. The producer computes it with `node <gbstack root>/scripts/workflow/record.mjs digest <path>...` and uses the same value in the contract and in the contract check results. `<gbstack root>` is the directory that holds `skills/`. A consumer copies the value that it received. It does not compute the value again, because line endings can differ between checkouts.
 
 If any of these files changes, the producer publishes a higher `contractRevision`. The command treats two digests for one revision as a contract change.
 
@@ -110,7 +111,7 @@ Each entry in `tasks` has these fields:
 
 | Field | Meaning |
 | --- | --- |
-| `deliverable` | The newest callback is `done` with high confidence and clean reviews, every published contract is approved, and every dependency is `integrated` |
+| `deliverable` | The newest callback is `done` with high confidence, clean reviews, and an `inputDigest`, every published contract is approved, and every dependency is `integrated` |
 | `autoMergeAllowed` | The task is deliverable, it has not merged, and every producer has merged. [`merge.md`](../../gb-agent/references/merge.md) can still refuse the merge. |
 | `blockers` | Why the task is not deliverable |
 
@@ -120,8 +121,8 @@ A deliverable task can still have a stacked PR. Leave that PR open until its pro
 
 Do these steps in order on every wakeup:
 
-1. Copy the callback object into `callbacks`. Keep the older callbacks. A repeated callback is harmless, because the command uses the highest `sequence`. If the ledger already holds a different callback with the same `task` and `sequence`, do not copy the new one. Ask the thread to send the current state with a higher number.
-2. If the callback has the status `done`, confirm that the branch contains each producer commit that it names. Run `git merge-base --is-ancestor <producer head> <head>`. If the command fails, do not record the callback. Ask the thread to integrate the commit and report again.
+1. If the callback has the status `done`, confirm that the branch contains the `head` of each producer in its `contracts`. Run `git merge-base --is-ancestor <producer head> <head>`. If the command fails, do not record the callback, and ask the thread to integrate the commit and report again.
+2. Copy the callback object into `callbacks`, and keep the older callbacks. A repeated callback is harmless, because the command uses the highest `sequence`. If the ledger already holds a different callback with the same `task` and `sequence`, do not copy the new one. Ask the thread to send the current state with a higher number.
 3. Read the state of each open PR. If the user or you merged one, add its task to `merged`.
 4. Run `next`. Perform each action, and add it to `sent` immediately after it succeeds. Before you launch a thread, look for its title with `t3_thread_list`, because an earlier turn can have stopped after the launch. If the thread exists, only add the action to `sent`.
 5. If a producer published a revision that is not approved, compare it with the approved plan. Approve it yourself only if the scope, the acceptance bar, and every public API stay as the user approved them. Otherwise, ask the user. To approve it, change `contractRevision` in each affected dependency.

@@ -34,7 +34,7 @@ function isContract(value) {
 }
 
 function isUsedContract(value) {
-  return isContract(value) && matches(value.head, REVISION);
+  return isContract(value) && matches(value.head, REVISION) && typeof value.live === "boolean";
 }
 
 function checkIssues(check) {
@@ -48,8 +48,8 @@ function checkIssues(check) {
   if (!OUTCOMES.includes(check.outcome)) {
     issues.push(`${check.checkId}: outcome must be one of ${OUTCOMES.join(", ")}`);
   }
-  if (check.outcome === "pass" && !isText(check.evidencePath)) {
-    issues.push(`${check.checkId}: a pass needs an evidencePath`);
+  if (["pass", "fail"].includes(check.outcome) && !isText(check.evidencePath)) {
+    issues.push(`${check.checkId}: a pass or a fail needs an evidencePath`);
   }
   return issues;
 }
@@ -68,7 +68,7 @@ function callbackIssues(callback, tasks) {
     issues.push("contract must be null or have a contractRevision and an inputDigest");
   }
   if (!isObject(callback.contracts) || !Object.values(callback.contracts).every(isUsedContract)) {
-    issues.push("contracts must map each producer to a contractRevision, an inputDigest, and a head");
+    issues.push("contracts must map each producer to a contractRevision, an inputDigest, a head, and live");
   }
   if (!isObject(callback.reviews) || !Object.values(callback.reviews).every((value) => OUTCOMES.includes(value))) {
     issues.push("reviews must map each review to an outcome");
@@ -161,9 +161,9 @@ function sameContract(left, right) {
   return left?.contractRevision === right?.contractRevision && left?.inputDigest === right?.inputDigest;
 }
 
-function isAccepted({ status, confidence, reviews }) {
-  const { code, ui } = reviews;
-  return status === "done" && confidence === "high" && code === "pass" && ["pass", "not-applicable"].includes(ui);
+function isAccepted({ status, confidence, reviews, inputDigest }) {
+  const cleanReviews = reviews.code === "pass" && ["pass", "not-applicable"].includes(reviews.ui);
+  return status === "done" && confidence === "high" && cleanReviews && inputDigest !== null;
 }
 
 /** Returns the actions that are due, the state of each dependency, and what blocks each delivery. */
@@ -213,6 +213,8 @@ export function nextStep(ledger) {
     if (!sameContract(used, current.contract) || used.head !== current.head) {
       return `the result does not use ${producer} at ${current.head}`;
     }
+    // The producer can deliver the commit that it published, so an equal head does not prove integration.
+    if (!used.live) return `the result used only the types and fixtures of ${producer}`;
     const checkId = `verify:integration-${producer}`;
     const check = report.checks.find((entry) => entry.checkId === checkId);
     const fresh = check?.outcome === "pass" && check.inputDigest === report.inputDigest;
@@ -227,7 +229,9 @@ export function nextStep(ledger) {
       if (!report) {
         blockers.push("no callback");
       } else {
-        if (!isAccepted(report)) blockers.push("the newest callback is not done with high confidence and clean reviews");
+        if (!isAccepted(report)) {
+          blockers.push("the newest callback is not done with high confidence, clean reviews, and an inputDigest");
+        }
         const consumed = dependencies.filter(({ producer }) => producer === task);
         if (consumed.length > 0 && report.contract === null) {
           blockers.push("the newest callback does not repeat the contract");

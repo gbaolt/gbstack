@@ -53,7 +53,7 @@ In `Depends On`, name each producer, its contract revision, and `contract` or `b
 2. Create the dependency ledger file outside the repository, run `dispatch.mjs next`, and spawn a thread for each `launch` action via `t3_thread_launch` or `create_threads`. [`references/dependencies.md`](references/dependencies.md) defines the ledger, the command, and the workflow without Node.js.
    - **Code-writing threads**: set `workspaceStrategy` to create a dedicated git worktree. A task without producers starts from `origin/<default>` with `startFromOrigin: true` (or local default when no remote exists). For a consumer, [choose the base](references/dependencies.md#choose-the-workspace-base) from the action.
    - **Read-only / research threads**: omit `workspaceStrategy` so they run in the project root.
-   - **Kickoff and slice extraction**: build each thread's prompt from the [Kickoff template](#kickoff-template), embedding `orchestratorThreadId`, the planned sibling table, the absolute path to `skills/gb-agent/`, the task's dependency records with their `contracts`, and the active role-model map. When launching from a plan file, extract **only** the shared rules and contracts block plus that PR's own section into the kickoff instead of telling every thread to read the entire plan file.
+   - **Kickoff and slice extraction**: build each thread's prompt from the [Kickoff template](#kickoff-template), embedding `orchestratorThreadId`, the planned sibling table, the absolute paths to `skills/gb-agent/` and `skills/orchestrate/`, the task's dependency records with their `contracts`, and the active role-model map. When launching from a plan file, extract **only** the shared rules and contracts block plus that PR's own section into the kickoff instead of telling every thread to read the entire plan file.
 3. Print the in-thread **ledger** (wave, PR, verbatim clickable thread `link`, branch/base, status, PR URL, steer count), remind the user they can steer any running thread mid-flight, and end the turn. Never poll spawned threads.
 
 *Done when every `launch` action is performed, added to `sent`, and shown in the in-thread ledger.*
@@ -65,7 +65,7 @@ Read [`references/steering.md`](references/steering.md) and [`references/depende
 1. Read the callback payload and call `t3_thread_read` if context, diffs, or blockers are unclear.
 2. Update the in-thread ledger (`t3_thread_read` is always ground truth). Then [update the dependency ledger](references/dependencies.md#update-the-ledger) and perform each action that `next` prints. A repeated callback produces no action.
 3. Act per [`references/steering.md`](references/steering.md):
-   - **Broadcast mid-flight**: if a thread reports a shared contract change or discovery, immediately steer affected running siblings via `t3_thread_send`.
+   - **Broadcast mid-flight**: if a thread reports a shared discovery, immediately steer affected running siblings via `t3_thread_send`. A change to a recorded contract goes through the dependency ledger instead.
    - **Accept and advance**: when `next` reports a PR as `deliverable`:
      - If **auto-merge is enabled**, `autoMergeAllowed` is true, and CI is green, read [`../gb-agent/references/merge.md`](../gb-agent/references/merge.md) and land the PR through its safety gate. Add the task to `merged` and run `next` again.
      - Otherwise, leave the PR open for human merge. Its consumers can still launch **stacked** on its branch (`workspaceStrategy` targeting that local branch, noting the stack in the PR body). A stacked PR never auto-merges.
@@ -113,10 +113,7 @@ Run Verify and Review at the same time on one frozen candidate, then Commit, Pus
 
 If you are a producer, publish your contract early as `teamwork.md` describes.
 
-Call `t3_thread_send` to orchestrator thread `<orchestratorThreadId>` with the callback object from `<orchestrate-skill-dir>/references/dependencies.md#callback` and:
-- `status`: `contract-ready` | `done` | `blocked` | `needs-decision` | `review-pending`
-- `branch` and `head` SHA
-- `pr`: PR URL (or `none`)
-- `reviews`: code-review verdict + ui-review verdict (or `n/a`)
-- `confidence`: `high` | `medium` | `low` + concise reasons or blockers
+Call `t3_thread_send` to orchestrator thread `<orchestratorThreadId>` with the callback object from `<orchestrate-skill-dir>/references/dependencies.md#callback` as JSON, and add in prose:
+- The PR URL, or `none`
+- Concise reasons for the confidence, blockers, and each skipped check
 ```

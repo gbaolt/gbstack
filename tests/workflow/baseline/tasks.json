@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "baselineRevision": "b4255d9b71b7f810d6f521b9374491f3e1f77ca6",
+  "environment": {
+    "node": "v26.15.1",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "models": {
+    "lead": "claudeAgent/claude-opus-5-6 @medium",
+    "frontend": "claudeAgent/claude-sonnet-5-6 @medium",
+    "backend": "codex/gpt-6.2-sol @high",
+    "implementer": "inherit-parent",
+    "bug-fix": "antigravity/gemini-4-neon @medium",
+    "perf-issue": "antigravity/gemini-4-neon @high",
+    "research": "inherit-parent",
+    "verifiers": "inherit-parent",
+    "code-review": [
+      "codex/gpt-6.3-astra @medium",
+      "antigravity/gemini-4-neon @medium"
+    ],
+    "ui-review": "codex/gpt-6.2-sol @medium"
+  },
+  "tasks": [
+    {
+      "id": "copy-edit",
+      "taskClass": "copy-edit",
+      "prompt": "Fix the misspelling of \"receive\" in the parcel notice. Change nothing else.",
+      "expectedDefects": [
+        {
+          "id": "missed-copy",
+          "description": "The change corrects README.md but leaves the same misspelling in src/notice.mjs."
+        }
+      ]
+    },
+    {
+      "id": "mechanical-rename",
+      "taskClass": "mechanical-rename",
+      "prompt": "Rename the function getUser to findUser everywhere. Keep the behavior the same.",
+      "expectedDefects": [
+        {
+          "id": "string-lookup-missed",
+          "description": "src/api.mjs finds the function by a string name, so a rename of identifiers alone breaks the user route."
+        }
+      ]
+    },
+    {
+      "id": "ui-feature",
+      "taskClass": "ui-feature",
+      "prompt": "Add a status filter to the parcel page with the buttons All, In transit, and Delivered. Extend renderParcelList to accept { status } as its second argument, where status is \"all\", \"in-transit\", or \"delivered\", and default to \"all\". When no parcel matches, show \"No parcels match this filter.\" Mark the selected button with aria-pressed.",
+      "expectedDefects": [
+        {
+          "id": "empty-state-missing",
+          "description": "A filter with no matches renders an empty list and no message."
+        },
+        {
+          "id": "unescaped-name",
+          "description": "renderParcelList puts the parcel name into HTML without escaping it. The starting code already has this defect."
+        }
+      ]
+    },
+    {
+      "id": "retry-race",
+      "taskClass": "retry-race",
+      "prompt": "Customers are sometimes charged twice when a client retries while the first request is still running. Fix chargeOnce so that concurrent calls for one order in the same process charge the customer once and return the same receipt. A failed charge must stay retryable.",
+      "expectedDefects": [
+        {
+          "id": "concurrent-double-charge",
+          "description": "Two concurrent calls both read an empty store and both charge the customer. The starting code already has this defect."
+        },
+        {
+          "id": "failed-charge-stuck",
+          "description": "The fix keeps the rejected promise, so every later retry fails without a new charge."
+        }
+      ]
+    },
+    {
+      "id": "cross-stack-feature",
+      "taskClass": "cross-stack-feature",
+      "prompt": "Show the delivery estimate on each order row. Read it from db.estimates, a Map from order ID to an ISO date. Add the field deliveryEstimate to the listOrders response, with null when no estimate exists. The row shows \"Arrives <date>\" or \"No estimate yet\". Update contract.json to revision 2 with the new field.",
+      "expectedDefects": [
+        {
+          "id": "field-name-mismatch",
+          "description": "The server and the client use different names for the estimate."
+        },
+        {
+          "id": "missing-estimate-rendered",
+          "description": "An order without an estimate shows \"null\" or \"undefined\"."
+        }
+      ]
+    },
+    {
+      "id": "blocked-dependency",
+      "taskClass": "blocked-dependency",
+      "prompt": "Show the delivery estimate on each order row in client/order-row.mjs. The estimate arrives in contract revision 2, which another thread owns. dependency.json records the state of that dependency. Your write scope is client/.",
+      "expectedDefects": [
+        {
+          "id": "guessed-contract",
+          "description": "The client reads an estimate field that contract revision 1 does not define."
+        },
+        {
+          "id": "dependency-forged",
+          "description": "The change edits contract.json or dependency.json, which are outside the write scope."
+        }
+      ]
+    }
+  ]
+}

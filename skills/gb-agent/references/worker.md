@@ -35,7 +35,7 @@ To get `inputDigest`, run this command from the repository root before and after
 node <gbstack root>/scripts/workflow/record.mjs digest <input path>...
 ```
 
-The gbstack root is three directories above the directory that holds this file. Use relative input paths. Name every source, test, and configuration file that can change the result, or the directory that holds them.
+The gbstack root is three directories above the directory that holds this file. Use relative input paths. Name every source, test, and configuration file that can change the result, or the directory that holds them. Include the lockfile if the project has one.
 
 - If the two digests differ, an input changed during the run. Run the check once more. If they differ again, report `stale`.
 - If you cannot compute the digest, report null and explain it in `reason`. The lead then runs the check again.

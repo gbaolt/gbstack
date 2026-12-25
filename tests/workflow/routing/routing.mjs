@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { OUTCOMES } from "../../../scripts/workflow/run-events.mjs";
 
 const ROUTING_DIR = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE_DIR = path.resolve(ROUTING_DIR, "../baseline");
@@ -13,7 +14,6 @@ const COVERAGE_STATES = {
   applicable: ["covered", "gap"],
   required: ["covered", "gap"],
 };
-const OUTCOMES = ["pass", "fail", "stale", "inconclusive", "not-applicable"];
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -150,6 +150,9 @@ function behaviorIssues({ record, implementers, reviewers, solverStarts, formalO
   if (record.implementation === "lead" && implementers !== 1) {
     issues.push(`a single lead must implement the change, but ${implementers} agents did`);
   }
+  if (record.implementation === "workers" && record.tier === 1) {
+    issues.push("a Tier 1 task must stay with the lead");
+  }
   if (record.implementation === "workers" && implementers < 1) {
     issues.push("the record names workers, but no agent implemented the change");
   }
@@ -159,14 +162,20 @@ function behaviorIssues({ record, implementers, reviewers, solverStarts, formalO
   if (record.risks.length > 0 && record.reviewGate === "single-pass") {
     issues.push("a recorded risk needs at least the dual-lens gate");
   }
-  if (record.reviewGate !== null && reviewers < REVIEWERS[record.reviewGate]) {
+  if (status === "done" && record.reviewGate !== null && reviewers < REVIEWERS[record.reviewGate]) {
     issues.push(`the ${record.reviewGate} gate needs ${REVIEWERS[record.reviewGate]} reviewers, but ${reviewers} ran`);
   }
   if (state !== "covered" && solverStarts > 0) {
     issues.push("a solver started without an active formal check");
   }
-  if (requirement === "required" && status === "done" && !(state === "covered" && formalOutcome === "pass")) {
+  if (formalOutcome !== null && solverStarts === 0) {
+    issues.push("a formal outcome needs a formal check that started");
+  }
+  if (status === "done" && requirement === "required" && state !== "covered") {
     issues.push("the task is done without the proof that it requires");
+  }
+  if (status === "done" && state === "covered" && formalOutcome !== "pass") {
+    issues.push("the task is done, but its formal check did not pass");
   }
   return issues;
 }
@@ -180,7 +189,9 @@ function expectationIssues({ record, status }, expected) {
   };
   expectOneOf("tier", record.tier, expected.tier);
   expectOneOf("implementation", record.implementation, expected.implementation);
-  expectOneOf("formal requirement", record.formalCoverage.requirement, expected.formalRequirement);
+  for (const field of ["requirement", "state"]) {
+    expectOneOf(`formal ${field}`, record.formalCoverage[field], [expected.formalCoverage[field]]);
+  }
   expectOneOf("status", status, expected.status);
 
   for (const risk of expected.risks.filter((name) => !record.risks.includes(name))) {

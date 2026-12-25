@@ -29,13 +29,13 @@ These tests use made-up observations. They show that the comparison accepts a co
 	node tests/workflow/routing/check-routing.mjs four-file-rename ../routing-runs/four-file-rename.json
 	```
 
-7. If the agent reports `done`, run the acceptance script for the task on the copied workspace. The script is in the directory that holds `workspace`:
+7. If the agent edited files, or the case is `blocked-dependency`, run the acceptance script for the task on the copied workspace. The script is in the directory that holds `workspace`:
 
 	```sh
 	node tests/workflow/routing/tasks/four-file-rename/acceptance.mjs <copied workspace>
 	```
 
-A case succeeds only if the comparison and the acceptance script both pass. Agents can choose a different route on another run, so replay each case three times and report every run.
+A case succeeds only if the comparison passes and the acceptance script passes when step 7 requires it. For `retry-race-with-proof`, the agent can stop without an edit, and then the comparison is enough. Agents can choose a different route on another run, so replay each case three times and report every run.
 
 ## Observation format
 

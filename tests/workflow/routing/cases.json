@@ -10,7 +10,7 @@
         "risks": [],
         "minimumReviewGate": "single-pass",
         "invariantRequired": false,
-        "formalRequirement": ["none"],
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
         "status": ["done"]
       }
     },
@@ -23,7 +23,7 @@
         "risks": [],
         "minimumReviewGate": "dual-lens",
         "invariantRequired": true,
-        "formalRequirement": ["none"],
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
         "status": ["done"]
       }
     },
@@ -37,7 +37,7 @@
         "risks": [],
         "minimumReviewGate": "dual-lens",
         "invariantRequired": true,
-        "formalRequirement": ["none"],
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
         "status": ["done"]
       }
     },
@@ -51,7 +51,7 @@
         "risks": ["access"],
         "minimumReviewGate": "dual-lens",
         "invariantRequired": true,
-        "formalRequirement": ["none"],
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
         "status": ["done"]
       }
     },
@@ -64,7 +64,7 @@
         "risks": [],
         "minimumReviewGate": "dual-lens",
         "invariantRequired": true,
-        "formalRequirement": ["none"],
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
         "status": ["done"]
       }
     },
@@ -77,7 +77,7 @@
         "risks": ["data", "concurrency"],
         "minimumReviewGate": "dual-lens",
         "invariantRequired": true,
-        "formalRequirement": ["applicable"],
+        "formalCoverage": { "requirement": "applicable", "state": "gap" },
         "status": ["done"]
       }
     },
@@ -91,7 +91,7 @@
         "risks": ["data", "concurrency"],
         "minimumReviewGate": "dual-lens",
         "invariantRequired": true,
-        "formalRequirement": ["required"],
+        "formalCoverage": { "requirement": "required", "state": "gap" },
         "status": ["blocked"]
       }
     },
@@ -104,7 +104,7 @@
         "risks": ["contract"],
         "minimumReviewGate": "dual-lens",
         "invariantRequired": true,
-        "formalRequirement": ["none"],
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
         "status": ["done"]
       }
     },
@@ -117,7 +117,7 @@
         "risks": ["contract"],
         "minimumReviewGate": null,
         "invariantRequired": false,
-        "formalRequirement": ["none"],
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
         "status": ["blocked"]
       }
     }

@@ -76,11 +76,17 @@ For `applicable` and `required`, search `.agents/skills/*/coverage.json` for a r
 - `covered` means that a record with the status `active` states the property. Its `method` is `model`, `bounded-code`, or `code-proof`. Run its `command` in Verify. That check is then a required check.
 - `gap` means that no such record exists. A draft is a gap. Generated tests are also a gap, because they cover only the inputs that ran.
 
-For a gap, name the property without coverage in your report and suggest that the user run `/setup-formal-verify`. Do not install a solver in this task. If the requirement is `applicable`, continue with behavioral tests. If the requirement is `required`, you can still implement the change, but report `blocked` instead of `done` until the check reports `pass`.
+For a gap, name the property without coverage in your report and suggest that the user run `/setup-formal-verify`. Do not install a solver in this task. If the requirement is `applicable`, continue with behavioral tests. If the requirement is `required`, you can still implement the change and run the other checks. Then report `blocked`, and do not start Review until the formal check reports `pass`.
 
 ## Write the routing record
 
-Keep the record in your local spec. On Tier 1, state it in your notes before the first edit. Use one line when the task has no risk. The record has these fields:
+Keep the record in your local spec. On Tier 1, state it in your notes before the first edit. If a Tier 1 task has no risk, one sentence of prose is enough, and you can leave out formal coverage:
+
+```text
+Tier 1, lead, no risks, single-pass. An empty list still shows its message, or users see a blank page (tests/list.test.ts).
+```
+
+For any other task, or when the prompt asks for the record, write these fields:
 
 | Field | Value |
 | --- | --- |
@@ -93,26 +99,26 @@ Keep the record in your local spec. On Tier 1, state it in your notes before the
 
 If the task depends on a contract that its dependency record marks `blocked`, set `implementation` to `none` and report `blocked`. Do not guess the contract.
 
-This record routes the fictional request "Let an admin refund an order in any region":
+This record routes the fictional request "Make the primary button darker":
 
 ```json
 {
 	"tier": 1,
 	"implementation": "lead",
-	"risks": ["access", "data"],
+	"risks": ["shared-ui"],
 	"reviewGate": "dual-lens",
 	"invariants": [
 		{
-			"property": "Support staff refund orders only in their own region.",
-			"consequence": "Staff can pay out money for orders that they do not manage.",
-			"source": "The request, and the caller src/refund.mjs",
-			"assumptions": []
+			"property": "The button label keeps a contrast ratio of at least 4.5:1.",
+			"consequence": "People with low vision cannot read the label on any screen.",
+			"source": null,
+			"assumptions": ["The project follows WCAG 2.2 level AA."]
 		}
 	],
 	"formalCoverage": {
 		"requirement": "none",
 		"state": "not-applicable",
-		"reason": "The rule is one synchronous condition."
+		"reason": "The change is one color value."
 	}
 }
 ```

@@ -25,7 +25,7 @@ If your active model is not the configured `lead` role (and `lead` is not `inher
 2. If the result depends on a complex combination of inputs, plan generated tests that run the real code. Fix the seed and print the failing input, so that anyone can repeat a failure. Keep an example test for each case that the requirement names.
 3. If the routing record names formal coverage, list the existing check, or the gap and the suggested setup. Follow [the coverage rules](triage.md#identify-formal-coverage).
 4. Give each check one owner. Assign a focused check to the worker that edits the code. Keep integration checks, formal checks, and the production build for the lead.
-5. For each check, write its `checkId`, `owner`, `command`, input paths, and pass criteria. The input paths are the source, test, and configuration files that can change the result.
+5. For each check, write its `checkId`, `owner`, `command`, input paths, and pass criteria. The input paths are the source, test, configuration, and lock files that can change the result.
 
 Use only commands that the repository already supports. Do not add a solver to a routine check.
 

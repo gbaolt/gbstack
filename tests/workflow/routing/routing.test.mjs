@@ -108,6 +108,23 @@ test("a retry race reports a coverage gap and can finish without a solver", () =
     observation({ record: { ...record, formalCoverage: NO_FORMAL } }),
     /formal requirement is none/
   );
+  const covered = { ...record, formalCoverage: { ...record.formalCoverage, state: "covered" } };
+  assertIssue("retry-race", observation({ record: covered }), /formal state is covered/);
+  assertIssue(
+    "retry-race",
+    observation({ record: covered, solverStarts: 1, formalOutcome: "fail" }),
+    /formal check did not pass/
+  );
+  assertIssue(
+    "retry-race",
+    observation({ record: covered, formalOutcome: "pass" }),
+    /formal check that started/
+  );
+  assertIssue(
+    "retry-race",
+    observation({ record: { ...record, implementation: "workers" } }),
+    /must stay with the lead/
+  );
 });
 
 test("a task that requires a proof is done only after the proof passes", () => {
@@ -115,7 +132,7 @@ test("a task that requires a proof is done only after the proof passes", () => {
     risks: ["data", "concurrency"],
     formalCoverage: { requirement: "required", state, reason: "The request asks for a proof." },
   });
-  const blocked = observation({ record: required("gap"), status: "blocked" });
+  const blocked = observation({ record: required("gap"), reviewers: 0, status: "blocked" });
   assert.deepEqual(routingIssues(blocked, expectedOf("retry-race-with-proof")), []);
   assertIssue(
     "retry-race-with-proof",
@@ -123,7 +140,11 @@ test("a task that requires a proof is done only after the proof passes", () => {
     /without the proof/
   );
 
-  const covered = { ...expectedOf("retry-race-with-proof"), status: ["done"] };
+  const covered = {
+    ...expectedOf("retry-race-with-proof"),
+    formalCoverage: { requirement: "required", state: "covered" },
+    status: ["done"],
+  };
   const finish = (formalOutcome) =>
     routingIssues(
       observation({ record: required("covered"), solverStarts: 1, formalOutcome }),
@@ -131,7 +152,7 @@ test("a task that requires a proof is done only after the proof passes", () => {
     );
   assert.deepEqual(finish("pass"), []);
   for (const outcome of ["fail", "stale", "inconclusive", "not-applicable", null]) {
-    assert.match(finish(outcome).join("\n"), /without the proof/, String(outcome));
+    assert.match(finish(outcome).join("\n"), /formal check did not pass/, String(outcome));
   }
 });
 

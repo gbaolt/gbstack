@@ -1,6 +1,8 @@
-# Step 5: Commit, Push, and PR
+# Step 6: Commit, Push, and PR
 
 Skip Push and PR when your prompt marks the task local-only.
+
+Start this step only when the [delivery gate](verify.md#6-run-the-delivery-gate) reports `ready`. Two cases need a commit before the gate: the [sequential workflow](verify.md#use-the-sequential-workflow) and an update to [stale formal coverage](verify.md#3-match-formal-coverage). In both cases, open the PR only after the gate.
 
 ## 1. Commit
 
@@ -9,6 +11,7 @@ Skip Push and PR when your prompt marks the task local-only.
 3. Stage only files inside this PR's write scope.
 4. Write concise, declarative commit messages explaining **why** the change exists and what changed (follow the repo's commit convention if one exists).
 5. Confirm `git status` is clean after committing.
+6. Run the delivery gate again with `--committed`. It confirms that the committed tree matches the candidate that passed. If a commit hook changed a file or the commit left one out, the gate reports a blocker. Return to [the fix loop](review.md#2-fix-loop-and-gate) with the new tree.
 
 ## 2. Push
 
@@ -22,10 +25,11 @@ Skip Push and PR when your prompt marks the task local-only.
 1. Confirm the target base branch:
    - Wave 1 or independent PR: target the repo's default branch.
    - Wave 2+ stacked PR: target the upstream Wave 1 branch and note the stack dependency (`Stacked on <parent PR URL> / <upstream-branch>`) at the top of the PR body.
-2. Open or update the PR with the tool that [Pick the PR tool for the host](#pick-the-pr-tool-for-the-host) chooses. Give it a concise, high-signal description:
+2. Open or update the PR, ready for review, with the tool that [Pick the PR tool for the host](#pick-the-pr-tool-for-the-host) chooses. Give it a concise, high-signal description:
    - **Why**: one-sentence user goal.
    - **What changed**: concise bullet list of concrete changes.
-   - **Verification**: exact commands run and observed results.
+   - **Verification**: exact commands run and observed results. List each check that was skipped, with its reason. If the user told you to skip a required check, say so. Never report it as a pass.
+   - **Review**: the verdict of each reviewer. For `council`, add the `## Council review` table.
 3. Link the PR if a PR-linking tool is available, and record the PR URL for the report.
 4. Never merge or enable auto-merge. The user decides merges, or the orchestrator does when one launched you.
 

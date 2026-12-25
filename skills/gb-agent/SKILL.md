@@ -47,9 +47,11 @@ Read each phase's reference right before running it:
 1. Triage -> [`references/triage.md`](references/triage.md)
 2. Investigate and Plan -> [`references/plan.md`](references/plan.md) (skip planning on Tier 1 or `Plan detail: detailed`; stop here for `Plan` and `Research only`)
 3. Implement -> [`references/implement.md`](references/implement.md)
-4. Verify and pre-review diff gate -> [`references/verify.md`](references/verify.md)
-5. Commit, Push, and PR -> [`references/pr.md`](references/pr.md) (skip Push and PR if local-only)
-6. Review -> [`references/review.md`](references/review.md)
+4. Check the diff, freeze the candidate, and Verify -> [`references/verify.md`](references/verify.md)
+5. Review the same candidate while Verify runs -> [`references/review.md`](references/review.md)
+6. Commit, Push, and PR -> [`references/pr.md`](references/pr.md) (skip Push and PR if local-only)
+
+Read `verify.md` and `review.md` together, because Verify and Review run at the same time. Start step 6 only after the delivery gate in `verify.md` reports `ready`. If you do not own Review, stop after Verify and return `review-pending`.
 
 ### 3. Coordinate with siblings
 
@@ -69,10 +71,11 @@ Route delegated code to `frontend`, `backend`, `implementer`, `bug-fix`, or `per
 Read <abs path to references/worker.md> and work as a locked-spec worker.
 Read-only pointers: <2 to 5 file:line anchors and reusable helpers>
 Locked contract: <exact types, signatures, or payloads not to alter>
+Invariants: <what must remain true, what happens if it fails, and the source of each promise>
 Edit plan and Write scope: <ordered files and exact behavior per file>
 Non-goals and bans: <untouched areas; no as any, @ts-ignore, skipped tests, or scope creep>
 Required test assertions: <concrete observable behaviors and edge cases>
-Verify commands: <exact quiet commands and pass criteria>
+Verify commands: <for each check: checkId, owner, exact quiet command, input paths with the lockfile, and pass criteria>
 Report target: <thread ID or "your final message">
 ```
 

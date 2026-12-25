@@ -1,23 +1,81 @@
 # Step 4: Verify
 
-Prove the change works per `prove-it-works` before committing or reporting done.
+Prove the change works per `prove-it-works` before you publish or report it as done. Independent checks and reviews run at the same time on one frozen candidate.
 
-1. Run the repository's real checks for the affected code: typecheck, lint, unit and integration tests, and build. Keep command output quiet: use quiet or summary flags (such as `--silent` or `-q`), or redirect full logs to a temporary file and inspect only the exit code and summary on pass, or the exit code and last 30 lines on failure.
-2. Give broad or multi-package checks to `verifiers` subagents with clear pass and fail criteria, and require compact command output as evidence.
-3. For user-facing behavior (CLI, API, or UI), check whether `.agents/skills/verify/SKILL.md` exists first. When it exists, run its `doctor`, `drive`, and `cleanup` scripts for the affected feature and record the JSON output. When it does not exist, exercise the real path end to end.
-   - For a UI change, capture a screenshot of each state the change affects and record the paths. The screenshots are the only rendered evidence when the change falls below the UI bar in [`gb-review`](../../gb-review/SKILL.md) step 5 and gets no UI review.
-4. For performance work, re-measure with the project verify scripts (or the same baseline command) and confirm the bottleneck moved without regressions.
-5. When a check fails, fix it per `fix-root-causes`.
+The candidate is the exact content of the working tree, committed or not. [The candidate reference](../../gb-review/references/candidate.md) defines the commands and the check manifest that this step uses.
 
-## Deterministic pre-review diff gate
+## 1. Check the diff
 
-Run this local check on `git status` and `git diff` before Commit or Review to catch mechanical defects before spending reviewer tokens:
+Read `git status` and the full diff before you spend time on checks or reviewers. Fix every failure first.
 
-1. **Scope check.** Confirm every modified or untracked file is inside `Write scope`.
-2. **File-size check.** Flag any modified file crossing 1,000 lines (`review-quality.md`).
-3. **Hygiene check.** Scan added diff lines for stray debug logs, unused imports, and banned escape hatches (`as any`, `@ts-ignore`, `.skip`, `.only`).
-4. **Freshness check.** Confirm Verify ran after the last edit with zero failing checks.
+1. **Scope.** Every modified or untracked file is inside `Write scope`. Move temporary files out of the repository. If the checkout holds unrelated edits that you must keep, work in a separate worktree, because the candidate includes every file that Git does not ignore.
+2. **File size.** Flag any modified file that crosses 1,000 lines (`review-quality.md`).
+3. **Hygiene.** Added lines have no stray debug logs, unused imports, or banned escape hatches (`as any`, `@ts-ignore`, `.skip`, `.only`).
 
-Fix every gate failure locally before invoking `gb-review`.
+If you own only Implement and Verify in a checkout that you share with sibling workers, run your focused checks and report them. The parent runs the rest of this step on the integrated result.
 
-*Done when every required check, real-artifact verification, and the pre-review diff gate pass on the current working tree, with recorded compact evidence.*
+## 2. Freeze the candidate
+
+Run `node <gbstack skills>/gb-review/scripts/candidate.mjs freeze` and keep its `tree`, `revision`, and `inputDigest`. Do not edit the checkout until every check and review has ended. An edit makes the results stale.
+
+## 3. Match formal coverage
+
+Use the `formalCoverage` field of the routing record as a starting point. If there is no record, start with the requirement `none`. Then match the actual diff:
+
+1. List the changed paths with `git diff --name-status --no-renames <base commit> <tree>`. The `--no-renames` flag shows both the old path and the new path of a renamed file.
+2. Compare the list with `sourcePaths` in every `.agents/skills/*/coverage.json`. Compare the covered files with `syncCommit` too, because an older commit can also have changed them.
+3. Look for changes outside those paths that can break a covered property. Examples are a function that a covered file calls, a new writer of the same state, and a dependency version in the lockfile.
+4. If an active record matches, set `state` to `covered` and add its command as a `formal:<area>` check. If nothing matches, record the reason. Do not install or start a solver for an unrelated change.
+5. If the check reports `stale`, compare the changed code with the trace table in that skill. Follow [`maintain-formal-verify`](../../maintain-formal-verify/SKILL.md) to update the coverage. `syncCommit` must name a commit that contains the covered code, so commit that code on your feature branch first, and do not push it yet. Then freeze a new candidate. Never advance `syncCommit` only to clear the result.
+
+If `requirement` is `required`, report `blocked` until a check that uses a proof method passes. A draft check and a generated test are not proofs.
+
+## 4. Plan the checks
+
+Write the check manifest outside the repository. Give each check one owner and list the resources that it changes or needs alone, such as `database:test`, `browser`, `port:3000`, or `build-output`. Include these checks:
+
+- **`verify:integrated`.** The repository's own checks on the integrated result, such as typecheck, lint, unit and integration tests, and build. Always run it, even when every worker check passed. Use quiet flags, or send the log to a file outside the repository. Read only the exit code and the summary on a pass, and the last 30 lines on a failure.
+- **`verify:<name>`.** Any check that you want to run or reuse on its own. Give broad checks to `verifiers` subagents with clear pass and fail criteria.
+- **`verify:behavior`.** Required for a user-facing change to a CLI, an API, or a UI. If `.agents/skills/verify/SKILL.md` exists, run its `doctor`, `drive`, and `cleanup` scripts for the affected feature and keep the JSON output. Otherwise, exercise the real path end to end.
+- **`formal:<area>`.** Each check from step 3.
+- **The reviews.** [`review.md`](review.md) selects them.
+
+For a UI change, capture a screenshot of each affected state before you start the UI review, and pass the paths to the reviewer. The screenshots are the only rendered evidence when the change is below the UI bar in [`gb-review`](../../gb-review/SKILL.md#5-run-the-ui-reviewer-when-the-change-crosses-the-ui-bar).
+
+For performance work, repeat the baseline command and confirm that the bottleneck moved without regressions. Run the measurement alone after the other checks end, because concurrent work changes the timing. A formal result says nothing about response time.
+
+### Reuse a worker result
+
+Reuse a focused worker check only when all of these inputs match the candidate:
+
+- The command.
+- The source files, the dependencies with the lockfile, and the configuration. List them in `inputs`, and the gate computes their digest again.
+- The tool versions and the environment. The digest does not cover them. The worker must have used this machine and the same installed dependencies.
+
+Run the check again if its `inputDigest` is null, if you do not know one of these inputs, or if it reads external state that can change, such as a shared database or a remote service.
+
+## 5. Run the checks and the reviews together
+
+1. Run `candidate.mjs lanes <manifest>`. Each lane is a list of checks that share a resource.
+2. Start every lane at once, and run the checks inside a lane one after another. Do not wait for the tests before you start the reviewers. If `review:ui` shares a lane with another check, tell `gb-review` which check must end first.
+3. Record the outcome of each check in the manifest: `pass`, `fail`, `stale`, `inconclusive`, or `not-applicable` with a reason. A timeout, a crash, or a missing tool is `inconclusive`, not a pass.
+4. When a check fails, keep the other lanes running and collect their findings. [The fix loop](review.md#2-fix-loop-and-gate) fixes them together, per `fix-root-causes`.
+
+### Use the sequential workflow
+
+If a reviewer cannot read the uncommitted candidate, for example from another machine or a separate clone, do these steps in order. Do the same if Node.js 22 or later is not available, and compare tree SHAs by hand with `git rev-parse HEAD^{tree}`.
+
+1. Run every check and fix the failures.
+2. Commit. Push the feature branch if the reviewer needs it, but do not open a ready PR.
+3. Run the reviews on that commit.
+4. Run the delivery gate, and then open the PR.
+
+## 6. Run the delivery gate
+
+Run `candidate.mjs gate <manifest>` after every check and review has ended. It computes the candidate again and lists a blocker for each result that is missing, failed, or stale.
+
+Only `pass` satisfies a required check. If the user tells you to skip one, the gate still reports it. Follow the user, and name the skipped check in the report and the PR. Do not change its outcome.
+
+If you do not own Review, the gate reports the reviews as missing. Return `review-pending` with the manifest path when they are the only blockers.
+
+*Done when the gate reports `ready` for the current working tree, or the report names each check that the user told you to skip.*

@@ -120,7 +120,7 @@ A deliverable task can still have a stacked PR. Leave that PR open until its pro
 
 Do these steps in order on every wakeup:
 
-1. Copy the callback object into `callbacks`. Keep the older callbacks. A repeated callback is harmless, because the command uses the highest `sequence`. If one task sent two different callbacks with the same `sequence`, ask its thread to send the current state with a higher number.
+1. Copy the callback object into `callbacks`. Keep the older callbacks. A repeated callback is harmless, because the command uses the highest `sequence`. If the ledger already holds a different callback with the same `task` and `sequence`, do not copy the new one. Ask the thread to send the current state with a higher number.
 2. If the callback has the status `done`, confirm that the branch contains each producer commit that it names. Run `git merge-base --is-ancestor <producer head> <head>`. If the command fails, do not record the callback. Ask the thread to integrate the commit and report again.
 3. Read the state of each open PR. If the user or you merged one, add its task to `merged`.
 4. Run `next`. Perform each action, and add it to `sent` immediately after it succeeds. Before you launch a thread, look for its title with `t3_thread_list`, because an earlier turn can have stopped after the launch. If the thread exists, only add the action to `sent`.

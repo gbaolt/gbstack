@@ -184,11 +184,12 @@ async function check(result) {
   }
 
   const evidenceParent = path.resolve(values["evidence-dir"] ?? os.tmpdir());
-  const fromSkill = path.relative(SKILL_DIR, evidenceParent);
+  fs.mkdirSync(evidenceParent, { recursive: true });
+  // Physical paths, so a link cannot place evidence inside the skill.
+  const fromSkill = path.relative(fs.realpathSync.native(SKILL_DIR), fs.realpathSync.native(evidenceParent));
   if (!path.isAbsolute(fromSkill) && fromSkill.split(path.sep)[0] !== "..") {
     throw new Error("--evidence-dir must be outside the skill directory");
   }
-  fs.mkdirSync(evidenceParent, { recursive: true });
   const evidenceDir = fs.mkdtempSync(path.join(evidenceParent, `formal-${AREA}-`));
 
   const invocation = tool.prepare({ root, skillDir: SKILL_DIR, evidenceDir, coverage });

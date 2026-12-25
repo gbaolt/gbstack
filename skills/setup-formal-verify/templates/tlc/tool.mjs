@@ -25,7 +25,8 @@ const OTHER_SECTIONS = [
 
 function enabledProperties(config) {
   // Words inside a string or a comment are not directives. The first match wins, so each hides the other.
-  const directives = config.replace(/"(?:\\.|[^"\\\n])*"|\\\*.*/g, " ");
+  // A comment runs to \n, because . would also stop at the Unicode line separators.
+  const directives = config.replace(/"(?:\\.|[^"\\\n])*"|\\\*[^\n]*/g, " ");
   if (directives.includes("(*")) throw new Error("the .cfg file must use \\* comments, not (* *) comments");
 
   const enabled = new Set();

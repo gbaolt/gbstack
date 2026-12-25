@@ -139,6 +139,8 @@ test("a model configuration that drops the promised property is inconclusive", (
   const config = project.skillFile(MODEL_AREA, "model/JobRetry.cfg");
   const source = fs.readFileSync(config, "utf8");
   const replacements = {
+    "\\* \u2028INVARIANT ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
+    "\\* \u2029INVARIANT ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
     "\\* ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
     'CONSTANT Label = "check INVARIANT ProcessedAtMostOnce here"': /does not enable ProcessedAtMostOnce/,
     "(* INVARIANT ProcessedAtMostOnce *)": /must use/,
@@ -154,11 +156,16 @@ test("a model configuration that drops the promised property is inconclusive", (
 
 test("an evidence directory inside the skill is rejected", (t) => {
   const project = makeProject(t);
-  const evidenceDir = project.skillFile(CODE_AREA, "evidence");
-  const result = project.check(CODE_AREA, { evidenceDir });
-  assert.equal(result.outcome, "inconclusive");
-  assert.match(result.reason, /outside the skill directory/);
-  assert.equal(fs.existsSync(evidenceDir), false);
+  const tools = project.skillFile(CODE_AREA, ".tools");
+  const link = project.file("linked-evidence");
+  fs.mkdirSync(tools);
+  fs.symlinkSync(tools, link, "junction");
+
+  for (const evidenceDir of [project.skillFile(CODE_AREA, "evidence"), link]) {
+    const result = project.check(CODE_AREA, { evidenceDir });
+    assert.equal(result.outcome, "inconclusive", evidenceDir);
+    assert.match(result.reason, /outside the skill directory/);
+  }
 });
 
 test("a deleted source file or an unknown syncCommit is stale", (t) => {

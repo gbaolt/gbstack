@@ -17,16 +17,43 @@ export function installedJarPath(skillDir) {
   return path.join(skillDir, ".tools", "tla2tools.jar");
 }
 
-export function prepare({ skillDir, evidenceDir }) {
-  const jar = path.resolve(process.env.TLA2TOOLS_JAR ?? installedJarPath(skillDir));
+const PROPERTY_SECTIONS = ["INVARIANT", "INVARIANTS", "PROPERTY", "PROPERTIES"];
+const OTHER_SECTIONS = [
+  "ACTION_CONSTRAINT", "ACTION_CONSTRAINTS", "ALIAS", "CHECK_DEADLOCK", "CONSTANT", "CONSTANTS", "CONSTRAINT",
+  "CONSTRAINTS", "INIT", "NEXT", "POSTCONDITION", "SPECIFICATION", "SYMMETRY", "TYPE", "TYPE_CONSTRAINT", "VIEW",
+];
+
+function enabledProperties(config) {
+  const withoutComments = config.replace(/\(\*[\s\S]*?\*\)/g, " ").replace(/\\\*.*/g, " ");
+  const enabled = new Set();
+  let inPropertySection = false;
+  for (const word of withoutComments.split(/\s+/)) {
+    if (PROPERTY_SECTIONS.includes(word)) inPropertySection = true;
+    else if (OTHER_SECTIONS.includes(word)) inPropertySection = false;
+    else if (inPropertySection) enabled.add(word);
+  }
+  return enabled;
+}
+
+export function prepare({ skillDir, evidenceDir, coverage }) {
+  const modelDir = path.join(skillDir, "model");
+  const configs = fs.readdirSync(modelDir).filter((name) => name.endsWith(".cfg"));
+  if (configs.length !== 1) throw new Error(`model/ must hold exactly one .cfg file, found ${configs.length}`);
+
+  // Without this check, TLC passes a configuration that no longer names the promised property.
+  const required = coverage.modelProperties;
+  if (!Array.isArray(required) || required.length === 0) {
+    throw new Error("coverage.json must list the promised property names in modelProperties");
+  }
+  const enabled = enabledProperties(fs.readFileSync(path.join(modelDir, configs[0]), "utf8"));
+  const disabled = required.filter((name) => !enabled.has(name));
+  if (disabled.length > 0) throw new Error(`${configs[0]} does not enable ${disabled.join(", ")}`);
+
+  const jar = path.resolve(process.env.TLA2TOOLS_JAR || installedJarPath(skillDir));
   if (!fs.existsSync(jar)) {
     throw new Error(`${toolVersion} is not installed at ${jar}. Run scripts/install-tool.mjs or set TLA2TOOLS_JAR`);
   }
   if (!isPinnedJar(fs.readFileSync(jar))) throw new Error(`${jar} is not the pinned ${toolVersion} jar`);
-
-  const modelDir = path.join(skillDir, "model");
-  const configs = fs.readdirSync(modelDir).filter((name) => name.endsWith(".cfg"));
-  if (configs.length !== 1) throw new Error(`model/ must hold exactly one .cfg file, found ${configs.length}`);
 
   return {
     command: "java",

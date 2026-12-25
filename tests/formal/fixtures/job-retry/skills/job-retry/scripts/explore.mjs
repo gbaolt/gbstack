@@ -44,13 +44,22 @@ async function runSchedule(prefix) {
     return runWorker(store, handleJob);
   };
 
+  let returned = 0;
   let workerError = null;
-  for (const worker of WORKERS) startWorker(worker).catch((error) => (workerError = error));
+  for (const worker of WORKERS) {
+    startWorker(worker).then(
+      () => (returned += 1),
+      (error) => (workerError = error),
+    );
+  }
 
   while (true) {
     // Let every worker run until it waits for its next atomic step.
     await new Promise((resolve) => setImmediate(resolve));
     if (workerError) throw workerError;
+    if (returned + new Set(pending.map(({ worker }) => worker)).size !== WORKERS.length) {
+      throw new Error("a worker is waiting for something other than a controlled step");
+    }
     if (successes > 1 || pending.length === 0) return { choices, trace, violated: successes > 1 };
 
     const chosen = prefix[choices.length] ?? 0;

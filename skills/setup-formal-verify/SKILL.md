@@ -51,7 +51,7 @@ Create these files in `.agents/skills/<area>/`:
 - `scripts/check.mjs`. Copy [`templates/check.mjs`](templates/check.mjs) unchanged. It needs Node.js 22 or later and Git.
 - `scripts/tool.mjs`. For TLC, copy [`templates/tlc/tool.mjs`](templates/tlc/tool.mjs) and [`templates/tlc/install-tool.mjs`](templates/tlc/install-tool.mjs), and list Java 11 or later as a setup requirement. For another tool, write an adapter that follows [the adapter contract](references/coverage-and-adapter.md#adapter-contract).
 - `model/<Module>.tla` and `model/<Module>.cfg` for TLC. Keep exactly one `.cfg` file. Make sure that the normal end of the system is not a deadlock.
-- `coverage.json`. Follow [the coverage record](references/coverage-and-adapter.md#coverage-record). Set `status` to `draft` and `syncCommit` to the full SHA of `HEAD`.
+- `coverage.json`. Follow [the coverage record](references/coverage-and-adapter.md#coverage-record). For TLC, list the promised property names in `modelProperties`. Set `status` to `draft` and `syncCommit` to the full SHA of `HEAD`.
 - `SKILL.md`, under 80 lines, with `name: <area>` and a `description` that names the covered code and says when to run the check. Do not set `disable-model-invocation: true`.
 
 Put these sections in the generated `SKILL.md`:
@@ -71,17 +71,22 @@ Leave no placeholders. Write `.claude/skills/<area>/SKILL.md` with the same fron
 
 Keep `status` at `draft` until this step succeeds. A draft never reports `pass`.
 
-1. Install the pinned tool with the setup command. Run the check in the main checkout. Expect `inconclusive` with the reason that the tool passed but the skill is a draft. If the result is `fail`, replay the counterexample against the code. Fix the model if a step cannot happen. Otherwise record a finding.
-2. Create an isolated checkout with `git worktree add --detach <temporary path> HEAD`. Copy the uncommitted skill files into it. For TLC, set `TLA2TOOLS_JAR` to the installed jar.
-3. In the isolated checkout, break the real implementation in the way that the property guards against. Remove a guard or split an atomic step. Do not edit the model or the harness.
-4. Follow the generated `SKILL.md` as written.
+1. Install the pinned tool with the setup command.
+2. Record the SHA of `HEAD` as the base commit. Create an isolated checkout with `git worktree add --detach <temporary path> <base commit>`, and copy the current skill files into it. In that copy, set `status` to `draft` and `syncCommit` to the base commit. For TLC, set `TLA2TOOLS_JAR` to the absolute path of the installed jar.
+3. Run the check in the isolated checkout. This result is the baseline. Expect `inconclusive` with the reason that the tool passed but the skill is a draft. If the result is `fail`, replay the counterexample against the code. If a step cannot happen, fix the check and start again from item 2. Otherwise, record a finding and [prove the check against the existing bug](#when-the-current-code-already-fails).
+4. In the isolated checkout, break the real implementation in the way that the property guards against. Remove a guard or split an atomic step. Do not edit the model or the harness.
+5. Follow the generated `SKILL.md` as written.
 	- For a method that runs the code, the check must report `fail` with a counterexample that shows the break.
-	- For `model`, the check must report `stale`, because the model cannot see the code. Compare the changed code with the trace table and name the row that no longer matches. Then make the same change in the isolated copy of the model, set `syncCommit` there to a temporary commit of the break, and confirm that the check reports `fail`.
-5. Restore the source, the model, and `coverage.json` in the isolated checkout. Repeat the check and confirm that it returns the result from item 1.
-6. Remove the isolated checkout with `git worktree remove --force <temporary path>`.
-7. In the main checkout, set `status` to `active` and run the check once more.
+	- For `model`, the check must report `stale`, because the model cannot see the code. Compare the changed code with the trace table and name the row that no longer matches. Then make the same change in the isolated copy of the model. Commit the broken source there, set `syncCommit` in that copy to the new commit, and confirm that the check reports `fail`.
+6. Restore the source with `git checkout <base commit> -- <sourcePaths>`. Restore the model and `coverage.json` to their state in item 2. Repeat the check and confirm that it returns the baseline.
+7. Remove the isolated checkout with `git worktree remove --force <temporary path>`.
+8. In the main checkout, set `status` to `active` and run the check once more.
 
 If the procedure misses the break, fix the check or the trace table, not the break. If a step cannot run, leave `status` at `draft` and report the blocker.
+
+### When the current code already fails
+
+The existing bug takes the place of the deliberate break. In the isolated checkout, apply the smallest temporary fix to the code, and to the model if there is one. Commit the fixed source there and set `syncCommit` in that copy to the new commit. Confirm that the check reports the draft reason instead of `fail`. Restore the files as in item 6, confirm that the check reports `fail` again, and continue with item 7. The active check then reports `fail` until a separate change fixes the product.
 
 ## 6. Report
 

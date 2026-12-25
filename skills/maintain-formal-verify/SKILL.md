@@ -56,15 +56,15 @@ When the check fails, replay the counterexample against the code one step at a t
 
 ### 5. Update the check from the code
 
-Edit the check to match the code before you rerun it. Do not shape the edit by what makes the check pass. Update the trace table, `sourcePaths`, `symbols`, `assumptions`, and `bounds` to match. Do not weaken the property or reduce a bound to get a pass. If a bound must shrink, report the old and new values.
+If you must change the model, the harness, or the property, first set `status` to `draft`. Edit the check to match the code before you rerun it. Do not shape the edit by what makes the check pass. Update the trace table, `sourcePaths`, `symbols`, `assumptions`, and `bounds` to match. Do not weaken the property or reduce a bound to get a pass. If a bound must shrink, report the old and new values.
 
-If you changed the model, the harness, or the property, repeat the isolated break in step 5 of `/setup-formal-verify`. Set `status` to `draft` until the check catches the break.
+Then prove the edited check with items 1 to 7 in step 5 of `/setup-formal-verify`. Those items set `syncCommit` to the base commit only in the isolated copy, so the check can run before you advance the main record. If the check does not catch the break, leave `status` at `draft` and report `blocked`.
 
 ### 6. Advance `syncCommit`
 
 Advance `syncCommit` to the full SHA of `HEAD` only after every trace table row matches the code at `HEAD`. A passing tool is not enough. A `product-bug` area can advance, because the check describes the code and keeps reporting `fail`. Never advance a `blocked` area.
 
-Run the check again after you advance the commit.
+If you set `status` to `draft` in step 5, set it back to `active` now. Then run the check again.
 
 ### 7. Preserve findings
 

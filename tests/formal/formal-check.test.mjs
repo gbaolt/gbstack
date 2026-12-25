@@ -14,6 +14,7 @@ const BROKEN_SOURCE = fs.readFileSync(path.join(FIXTURE, "broken", "job-queue.mj
 const SOURCE = "src/job-queue.mjs";
 const CODE_AREA = "job-retry";
 const MODEL_AREA = "job-retry-model";
+const TLC_JAR = process.env.TLA2TOOLS_JAR && path.resolve(process.env.TLA2TOOLS_JAR);
 const EXIT_CODES = { pass: 0, fail: 1, stale: 2, inconclusive: 2 };
 
 /** Commits the safe source, then installs both formal skills with that commit as syncCommit. */
@@ -53,10 +54,10 @@ function makeProject(t) {
   }
   commitAll();
 
-  const check = (area, env = {}) => {
+  const check = (area, { env = {}, evidenceDir = file("evidence") } = {}) => {
     const run = spawnSync(
       process.execPath,
-      [skillFile(area, "scripts/check.mjs"), "--evidence-dir", file("evidence")],
+      [skillFile(area, "scripts/check.mjs"), "--evidence-dir", evidenceDir],
       { cwd: root, encoding: "utf8", env: { ...process.env, ...env } },
     );
     const result = JSON.parse(run.stdout);
@@ -117,6 +118,42 @@ test("a committed change to covered code is stale even when the tool passes", (t
   }
 });
 
+test("a change that Git index flags hide is still stale", (t) => {
+  for (const flag of ["--assume-unchanged", "--skip-worktree"]) {
+    const project = makeProject(t);
+    project.git("update-index", flag, SOURCE);
+    fs.writeFileSync(project.file(SOURCE), BROKEN_SOURCE);
+    assert.equal(project.git("status", "--porcelain"), "");
+    assert.equal(project.check(MODEL_AREA).outcome, "stale", flag);
+  }
+});
+
+test("a directory in sourcePaths is stale", (t) => {
+  const project = makeProject(t);
+  project.editCoverage(MODEL_AREA, (coverage) => (coverage.sourcePaths = ["src"]));
+  assert.equal(project.check(MODEL_AREA).outcome, "stale");
+});
+
+test("a model configuration that drops the promised property is inconclusive", (t) => {
+  const project = makeProject(t);
+  const config = project.skillFile(MODEL_AREA, "model/JobRetry.cfg");
+  const source = fs.readFileSync(config, "utf8");
+  fs.writeFileSync(config, source.replace("ProcessedAtMostOnce", "\\* ProcessedAtMostOnce"));
+
+  const result = project.check(MODEL_AREA);
+  assert.equal(result.outcome, "inconclusive");
+  assert.match(result.reason, /does not enable ProcessedAtMostOnce/);
+});
+
+test("an evidence directory inside the skill is rejected", (t) => {
+  const project = makeProject(t);
+  const evidenceDir = project.skillFile(CODE_AREA, "evidence");
+  const result = project.check(CODE_AREA, { evidenceDir });
+  assert.equal(result.outcome, "inconclusive");
+  assert.match(result.reason, /outside the skill directory/);
+  assert.equal(fs.existsSync(evidenceDir), false);
+});
+
 test("a deleted source file or an unknown syncCommit is stale", (t) => {
   const project = makeProject(t);
   project.editCoverage(MODEL_AREA, (coverage) => (coverage.syncCommit = "0".repeat(40)));
@@ -129,12 +166,12 @@ test("a deleted source file or an unknown syncCommit is stale", (t) => {
 
 test("a missing or unpinned solver is inconclusive", (t) => {
   const project = makeProject(t);
-  const missing = project.check(MODEL_AREA, { TLA2TOOLS_JAR: project.file("absent.jar") });
+  const missing = project.check(MODEL_AREA, { env: { TLA2TOOLS_JAR: project.file("absent.jar") } });
   assert.equal(missing.outcome, "inconclusive");
   assert.match(missing.reason, /not installed/);
 
   fs.writeFileSync(project.file("other.jar"), "not the pinned jar");
-  const unpinned = project.check(MODEL_AREA, { TLA2TOOLS_JAR: project.file("other.jar") });
+  const unpinned = project.check(MODEL_AREA, { env: { TLA2TOOLS_JAR: project.file("other.jar") } });
   assert.equal(unpinned.outcome, "inconclusive");
   assert.match(unpinned.reason, /not the pinned/);
 });
@@ -179,6 +216,7 @@ test("an invalid coverage record is inconclusive", (t) => {
   const project = makeProject(t);
   const invalidEdits = {
     syncCommit: (coverage) => (coverage.syncCommit = "HEAD"),
+    sourcePaths: (coverage) => (coverage.sourcePaths = ["../src/job-queue.mjs"]),
     assumptions: (coverage) => (coverage.assumptions = []),
     method: (coverage) => (coverage.method = "proof"),
     timeBudgetSeconds: (coverage) => delete coverage.bounds.timeBudgetSeconds,
@@ -212,15 +250,16 @@ test("TLC output passes only after a completed, non-empty search", () => {
 
 test(
   "TLC accepts the atomic claim and rejects the claim that writes without comparing",
-  { skip: process.env.TLA2TOOLS_JAR ? false : "set TLA2TOOLS_JAR to the pinned jar to run TLC" },
+  { skip: TLC_JAR ? false : "set TLA2TOOLS_JAR to the pinned jar to run TLC" },
   (t) => {
     const project = makeProject(t);
-    const safe = project.check(MODEL_AREA);
+    const env = { TLA2TOOLS_JAR: TLC_JAR };
+    const safe = project.check(MODEL_AREA, { env });
     assert.equal(safe.outcome, "pass", safe.reason);
 
     const config = project.skillFile(MODEL_AREA, "model/JobRetry.cfg");
     fs.writeFileSync(config, fs.readFileSync(config, "utf8").replace("AtomicClaim = TRUE", "AtomicClaim = FALSE"));
-    const broken = project.check(MODEL_AREA);
+    const broken = project.check(MODEL_AREA, { env });
     assert.equal(broken.outcome, "fail", broken.reason);
     assert.match(fs.readFileSync(broken.evidencePath, "utf8"), /Invariant ProcessedAtMostOnce is violated/);
   },

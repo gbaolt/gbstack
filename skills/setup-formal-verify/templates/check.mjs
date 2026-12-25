@@ -38,6 +38,14 @@ function isNonEmptyString(value) {
   return typeof value === "string" && value.trim() !== "";
 }
 
+function isRegularFile(file) {
+  return fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+}
+
+function isRepoRelative(sourcePath) {
+  return sourcePath === path.posix.normalize(sourcePath) && !/^(\/|\.\.(\/|$))|\\/.test(sourcePath);
+}
+
 function readCoverage() {
   const coverage = JSON.parse(fs.readFileSync(path.join(SKILL_DIR, "coverage.json"), "utf8"));
   const problems = [];
@@ -50,6 +58,9 @@ function readCoverage() {
     if (!Array.isArray(list) || list.length === 0 || !list.every(isNonEmptyString)) {
       problems.push(`${field} must be a non-empty array of strings`);
     }
+  }
+  if (problems.length === 0 && !coverage.sourcePaths.every(isRepoRelative)) {
+    problems.push("sourcePaths must be relative to the repository root, with / separators");
   }
   if (coverage.area !== AREA) problems.push(`area must match the skill directory name, ${AREA}`);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(AREA) || /^verify(-|$)/.test(AREA)) {
@@ -69,16 +80,26 @@ function readCoverage() {
   return coverage;
 }
 
+// Compares content directly, because git diff trusts index flags such as assume-unchanged.
+function matchesCommit(root, syncCommit, sourcePath) {
+  if (!isRegularFile(path.join(root, sourcePath))) return false;
+  try {
+    const committed = git(root, ["rev-parse", "--verify", `${syncCommit}:${sourcePath}`]);
+    // The filtered hash accounts for line-ending conversion. The raw hash covers files committed with CRLF.
+    return (
+      git(root, ["hash-object", "--", sourcePath]) === committed ||
+      git(root, ["hash-object", "--no-filters", "--", sourcePath]) === committed
+    );
+  } catch {
+    return false;
+  }
+}
+
 function findDrift(root, { syncCommit, sourcePaths }) {
   if (!gitSucceeds(root, ["cat-file", "-e", `${syncCommit}^{commit}`])) {
     return `syncCommit ${syncCommit} is not in this repository`;
   }
-  const drifted = sourcePaths.filter(
-    (sourcePath) =>
-      !fs.statSync(path.join(root, sourcePath), { throwIfNoEntry: false })?.isFile() ||
-      !gitSucceeds(root, ["cat-file", "-e", `${syncCommit}:${sourcePath}`]) ||
-      !gitSucceeds(root, ["diff", "--quiet", syncCommit, "--", sourcePath]),
-  );
+  const drifted = sourcePaths.filter((sourcePath) => !matchesCommit(root, syncCommit, sourcePath));
   return drifted.length > 0 ? `covered files differ from syncCommit: ${drifted.join(", ")}` : null;
 }
 
@@ -86,6 +107,7 @@ function skillFiles(dir = SKILL_DIR) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const entryPath = path.join(dir, entry.name);
     if (entry.isDirectory()) return entry.name === ".tools" ? [] : skillFiles(entryPath);
+    if (!entry.isFile()) throw new Error(`${entryPath} must be a regular file`);
     return [entryPath];
   });
 }
@@ -94,7 +116,7 @@ function digestInputs(root, { sourcePaths }) {
   const files = [...skillFiles(), ...sourcePaths.map((sourcePath) => path.join(root, sourcePath))];
   const digest = createHash("sha256");
   for (const file of [...new Set(files)].sort()) {
-    const content = fs.existsSync(file) ? createHash("sha256").update(fs.readFileSync(file)).digest("hex") : "missing";
+    const content = isRegularFile(file) ? createHash("sha256").update(fs.readFileSync(file)).digest("hex") : "missing";
     digest.update(`${path.relative(root, file).split(path.sep).join("/")}\0${content}\0`);
   }
   return digest.digest("hex");
@@ -162,6 +184,10 @@ async function check(result) {
   }
 
   const evidenceParent = path.resolve(values["evidence-dir"] ?? os.tmpdir());
+  const fromSkill = path.relative(SKILL_DIR, evidenceParent);
+  if (!path.isAbsolute(fromSkill) && fromSkill.split(path.sep)[0] !== "..") {
+    throw new Error("--evidence-dir must be outside the skill directory");
+  }
   fs.mkdirSync(evidenceParent, { recursive: true });
   const evidenceDir = fs.mkdtempSync(path.join(evidenceParent, `formal-${AREA}-`));
 

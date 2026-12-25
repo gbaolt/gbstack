@@ -2,14 +2,15 @@
 
 ## Coverage record
 
-`coverage.json` sits beside the generated `SKILL.md`. `check.mjs` rejects a record that breaks a rule in this table.
+`coverage.json` sits beside the generated `SKILL.md`. `check.mjs` rejects a record with a missing field, an unknown `status` or `method`, or a `syncCommit` that is not a full SHA. It does not check that `symbols`, `assumptions`, or size limits are true. The trace table and the reviewer cover those.
 
 | Field | Value |
 | --- | --- |
 | `area` | The skill directory name, in kebab-case. |
 | `status` | `draft` or `active`. A draft never reports `pass`. |
 | `property` | One sentence that says what must remain true. |
-| `sourcePaths` | Every source file that the result depends on, relative to the repository root. Each entry is a file, not a directory or a glob. |
+| `sourcePaths` | Every source file that the result depends on, relative to the repository root. Each entry is a regular file. A directory, a glob, or a symbolic link makes the check `stale`. |
+| `modelProperties` | Required by the TLC adapter. The names of the invariants and temporal properties that state `property`, such as `ProcessedAtMostOnce`. The adapter rejects a `.cfg` file that does not enable all of them. |
 | `symbols` | The covered functions, as `<path>#<name>`. |
 | `assumptions` | Every condition that the check relies on but does not test. |
 | `bounds` | An object that holds `timeBudgetSeconds` and every size limit, such as `workers`. |
@@ -20,7 +21,7 @@
 
 ## Check result
 
-`check.mjs` prints one JSON object on every run. It accepts `--owner <name>`, which defaults to `lead`, and `--evidence-dir <path>`, which defaults to the system temporary directory. The evidence directory must sit outside the skill directory.
+`check.mjs` prints one JSON object on every run. It accepts `--owner <name>`, which defaults to `lead`, and `--evidence-dir <path>`, which defaults to the system temporary directory. `check.mjs` rejects an evidence directory inside the skill directory.
 
 | Field | Value |
 | --- | --- |
@@ -60,5 +61,6 @@ An adapter follows these rules:
 - `command` is a direct executable, not a shell, `npx`, or a `.cmd` file. `check.mjs` stops only the process that it starts when the budget runs out.
 - `classify` returns `pass` only when the output shows a completed search. Exit code 0 alone is not enough.
 - `classify` returns `fail` only for a property violation. A crash, a syntax error, or an unknown exit code is `inconclusive`.
+- `prepare` throws an error when the tool configuration does not check the recorded property.
 - Temporary files go to `evidenceDir`.
 - `prepare` checks the version of the tool that is installed. Pin a downloaded file by its SHA-256 digest.

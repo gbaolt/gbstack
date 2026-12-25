@@ -138,11 +138,18 @@ test("a model configuration that drops the promised property is inconclusive", (
   const project = makeProject(t);
   const config = project.skillFile(MODEL_AREA, "model/JobRetry.cfg");
   const source = fs.readFileSync(config, "utf8");
-  fs.writeFileSync(config, source.replace("ProcessedAtMostOnce", "\\* ProcessedAtMostOnce"));
+  const replacements = {
+    "\\* ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
+    'CONSTANT Label = "check INVARIANT ProcessedAtMostOnce here"': /does not enable ProcessedAtMostOnce/,
+    "(* INVARIANT ProcessedAtMostOnce *)": /must use/,
+  };
 
-  const result = project.check(MODEL_AREA);
-  assert.equal(result.outcome, "inconclusive");
-  assert.match(result.reason, /does not enable ProcessedAtMostOnce/);
+  for (const [replacement, reason] of Object.entries(replacements)) {
+    fs.writeFileSync(config, source.replace("ProcessedAtMostOnce", replacement));
+    const result = project.check(MODEL_AREA);
+    assert.equal(result.outcome, "inconclusive", replacement);
+    assert.match(result.reason, reason);
+  }
 });
 
 test("an evidence directory inside the skill is rejected", (t) => {

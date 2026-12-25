@@ -10,7 +10,7 @@
 | `status` | `draft` or `active`. A draft never reports `pass`. |
 | `property` | One sentence that says what must remain true. |
 | `sourcePaths` | Every source file that the result depends on, relative to the repository root. Each entry is a regular file. A directory, a glob, or a symbolic link makes the check `stale`. |
-| `modelProperties` | Required by the TLC adapter. The names of the invariants and temporal properties that state `property`, such as `ProcessedAtMostOnce`. The adapter rejects a `.cfg` file that does not enable all of them. |
+| `modelProperties` | Required by the TLC adapter. The names of the invariants and temporal properties that state `property`, such as `ProcessedAtMostOnce`. The adapter rejects a `.cfg` file that does not enable all of them, and a `.cfg` file that holds a `(* *)` comment. |
 | `symbols` | The covered functions, as `<path>#<name>`. |
 | `assumptions` | Every condition that the check relies on but does not test. |
 | `bounds` | An object that holds `timeBudgetSeconds` and every size limit, such as `workers`. |

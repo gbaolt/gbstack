@@ -10,7 +10,7 @@ Keep each formal check describing the current code. A check that passes on an ol
 
 ## Edit scope
 
-Edit only `.agents/skills/<area>/` and `.claude/skills/<area>/` for the areas you audit. Never edit product code. Put a product fix in a separate change.
+Edit only `.agents/skills/<area>/` and `.claude/skills/<area>/` for the areas you audit. Never edit product code in the main checkout. The isolated checkout in step 5 is the only place for a temporary break or fix, and you remove it afterward. Put a product fix in a separate change.
 
 ## Outcomes
 

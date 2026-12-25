@@ -24,10 +24,13 @@ const OTHER_SECTIONS = [
 ];
 
 function enabledProperties(config) {
-  const withoutComments = config.replace(/\(\*[\s\S]*?\*\)/g, " ").replace(/\\\*.*/g, " ");
+  // Words inside a string or a comment are not directives. The first match wins, so each hides the other.
+  const directives = config.replace(/"(?:\\.|[^"\\\n])*"|\\\*.*/g, " ");
+  if (directives.includes("(*")) throw new Error("the .cfg file must use \\* comments, not (* *) comments");
+
   const enabled = new Set();
   let inPropertySection = false;
-  for (const word of withoutComments.split(/\s+/)) {
+  for (const word of directives.match(/\S+/g) ?? []) {
     if (PROPERTY_SECTIONS.includes(word)) inPropertySection = true;
     else if (OTHER_SECTIONS.includes(word)) inPropertySection = false;
     else if (inPropertySection) enabled.add(word);

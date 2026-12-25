@@ -1,0 +1,5 @@
+interface:
+  display_name: "Maintain formal verify"
+  short_description: "Bring a project's formal checks back in line with changed code"
+policy:
+  allow_implicit_invocation: false

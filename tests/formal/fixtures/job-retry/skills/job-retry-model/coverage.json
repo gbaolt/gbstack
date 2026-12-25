@@ -1,0 +1,17 @@
+{
+	"area": "job-retry-model",
+	"status": "active",
+	"property": "At most one worker processes the job successfully.",
+	"sourcePaths": ["src/job-queue.mjs"],
+	"symbols": ["src/job-queue.mjs#claimJob", "src/job-queue.mjs#runWorker"],
+	"assumptions": [
+		"Each store method is one atomic step.",
+		"A failed handler has no side effect.",
+		"No worker crashes."
+	],
+	"bounds": { "workers": 2, "jobs": 1, "maxAttempts": 2, "timeBudgetSeconds": 60 },
+	"method": "model",
+	"toolVersion": "TLC 1.7.4",
+	"command": "node .agents/skills/job-retry-model/scripts/check.mjs",
+	"syncCommit": "set by the test"
+}

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup formal verify"
+  short_description: "Generate a project skill that formally checks one costly property"
+policy:
+  allow_implicit_invocation: false

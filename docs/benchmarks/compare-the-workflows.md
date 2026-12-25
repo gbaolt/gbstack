@@ -51,7 +51,7 @@ A defect that the agent never introduced is neither detected nor missed. Count i
 
 Setup happens once for each area, and the check repeats. If you add them together, the first task looks slow and the later ones look free.
 
-1. Copy the `retry-race` workspace, and run `/setup-formal-verify` on it. Write the elapsed time in the note.
+1. Copy the `retry-race` workspace to a new directory outside this repository. Run `git init` there and commit the files. Then run `/setup-formal-verify`. Write the elapsed time in the note.
 2. Run the generated `command` five times without an edit. Report the median and the range of the elapsed time.
 3. Keep these times out of the paired comparison. The workspaces in the pairs have no formal check.
 

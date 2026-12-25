@@ -139,6 +139,11 @@ test("a task that requires a proof is done only after the proof passes", () => {
     observation({ record: required("gap"), status: "done" }),
     /without the proof/
   );
+  assertIssue(
+    "retry-race-with-proof",
+    observation({ record: required("gap"), reviewers: 1, status: "blocked" }),
+    /review started while the required proof was missing/
+  );
 
   const covered = {
     ...expectedOf("retry-race-with-proof"),

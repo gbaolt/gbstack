@@ -39,7 +39,7 @@ Present the proposed plan and wait for user approval before launching any thread
 2. Spawn Wave 1 threads via `t3_thread_launch` or `create_threads`:
    - **Code-writing threads**: set `workspaceStrategy` to create a dedicated git worktree from `origin/<default>` with `startFromOrigin: true` (or local default when no remote exists).
    - **Read-only / research threads**: omit `workspaceStrategy` so they run in the project root.
-   - **Kickoff**: build each thread's prompt from the [Kickoff template](#kickoff-template), embedding `orchestratorThreadId`, the planned sibling table, and the path to `../gb-agent/references/teamwork.md`.
+   - **Kickoff**: build each thread's prompt from the [Kickoff template](#kickoff-template), embedding `orchestratorThreadId`, the planned sibling table, and the absolute paths to `../gb-agent/` and `../gb-review/`.
 3. Print the in-thread **ledger** (wave, PR, verbatim clickable thread `link`, branch/base, status, PR URL, steer count), remind the user they can steer any running lead mid-flight, and end the turn. Never poll spawned threads.
 
 ### 4. Handle callbacks, steer, and advance waves
@@ -76,20 +76,23 @@ Run autonomously until done: make all reversible decisions yourself and pause on
 - Acceptance bar: <observable checks and behavior required>
 
 ## Sibling Threads (Peer Coordination)
-Read `<gb-agent-skill-dir>/references/teamwork.md` before messaging a sibling. Resolve sibling `threadId`s on demand via `t3_thread_list` using the titles below:
+Read `<gb-agent-skill-dir>/references/teamwork.md` before messaging a sibling. This coordinator keeps no dependency ledger, so send contract facts and changes as prose. Resolve sibling `threadId`s on demand via `t3_thread_list` using the titles below:
 | Wave | PR / Task | Thread Title | Write Scope |
 | --- | --- | --- | --- |
 <sibling rows>
 
 ## Pipeline
 Execute each step following its pstack playbook:
-Triage -> Investigate -> Implement -> Verify -> Commit -> Push -> PR -> Review
+Triage -> Investigate -> Implement -> Verify and Review -> Commit -> Push -> PR
 
-- Open a ready-for-review PR (never auto-merge inside the lead thread; the orchestrator owns any auto-merge decision). Override only if this task is local-only or research-only.
+- **Candidate**: after Implement, run `node <gb-review-skill-dir>/scripts/candidate.mjs freeze` and keep its `tree`. Run Verify and Review at the same time on that tree, and do not edit the checkout until both end. Give each reviewer the base commit, the `tree`, and the command `git diff <base commit> <tree>`.
+- **Before the PR**: run `freeze` again after the last check and review. If the `tree` changed, run the affected checks and reviews again. After the commit, confirm that `git rev-parse HEAD^{tree}` prints the same `tree`.
+- **Sequential fallback**: if Node.js 22 is not available, or a reviewer cannot read the uncommitted files, replace the two steps above. Run Verify, commit, record the commit SHA, and review that commit. Before you open the PR, confirm that `git rev-parse HEAD` prints the reviewed SHA and that `git status --porcelain` prints nothing. After a fix, run Verify, commit, and review again.
+- After Verify and Review pass, open a ready-for-review PR (never auto-merge inside the lead thread; the orchestrator owns any auto-merge decision). Override only if this task is local-only or research-only.
 - **Review step**:
   1. Run `$thermos` (delegating both thermo-nuclear reviewers via T3 `delegate_task` using `pstack-models`).
   2. If this PR touches UI (components, pages, styles, layout, motion, interactions), also delegate `/ui-review` via T3 `delegate_task` scoped to the PR's changed UI surfaces and routes (follow `/ui-review`'s reviewer model rule: default `antigravity/gemini-4-neon` at `medium` effort; if unavailable, report `needs-decision` instead of switching models).
-  3. Fix all blocking findings from `$thermos` and `/ui-review`, re-verify, and re-check (cap: 2 internal fix rounds; report `blocked` if still unresolved).
+  3. Fix all blocking findings from `$thermos` and `/ui-review`, then run the affected checks and reviews again on a new candidate, or on a new commit in the sequential fallback (cap: 2 internal fix rounds; report `blocked` if still unresolved).
 
 ## Callback (required when done or blocked)
 Call `t3_thread_send` to orchestrator thread `<orchestratorThreadId>` with:

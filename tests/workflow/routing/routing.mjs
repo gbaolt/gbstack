@@ -171,6 +171,9 @@ function behaviorIssues({ record, implementers, reviewers, solverStarts, formalO
   if (formalOutcome !== null && solverStarts === 0) {
     issues.push("a formal outcome needs a formal check that started");
   }
+  if (requirement === "required" && state !== "covered" && reviewers > 0) {
+    issues.push("a review started while the required proof was missing");
+  }
   if (status === "done" && requirement === "required" && state !== "covered") {
     issues.push("the task is done without the proof that it requires");
   }

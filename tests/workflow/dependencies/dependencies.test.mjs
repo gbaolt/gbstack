@@ -273,12 +273,17 @@ test("a newer callback that the coordinator records as blocked withdraws the ear
   receive(ledger, published, delivered);
   const done = consumerDone(ledger, "orders-client", 1, digest("d"));
   receive(ledger, done);
+  // A merged producer leaves the consumer's own result as the only thing that can stop an auto-merge.
+  ledger.merged.push("orders-api");
   assert.equal(taskOf(ledger, "orders-client").deliverable, true);
+  assert.equal(taskOf(ledger, "orders-client").autoMergeAllowed, true);
+  assert.equal(stateOf(ledger, "orders-client"), "integrated");
 
   // The rebased head no longer contains the producer commit, so the ancestry check failed.
   receive(ledger, { ...done, sequence: 2, head: sha("e"), status: "blocked" });
   assert.equal(taskOf(ledger, "orders-client").deliverable, false);
   assert.equal(taskOf(ledger, "orders-client").autoMergeAllowed, false);
+  assert.equal(stateOf(ledger, "orders-client"), "ready");
 });
 
 test("a new producer head needs a new integration check", () => {

@@ -2,7 +2,13 @@
 
 Skip Push and PR when your prompt marks the task local-only.
 
-Start this step only when the [delivery gate](verify.md#6-run-the-delivery-gate) reports `ready`. Two cases need a commit before the gate: the [sequential workflow](verify.md#use-the-sequential-workflow) and an update to [stale formal coverage](verify.md#3-match-formal-coverage). In both cases, open the PR only after the gate.
+Start this step only when the [delivery gate](verify.md#6-run-the-delivery-gate) reports `ready`. Three cases need a commit before the gate:
+
+- The [sequential workflow](verify.md#use-the-sequential-workflow).
+- An update to [stale formal coverage](verify.md#3-match-formal-coverage).
+- An early [contract publication](teamwork.md#publish-a-contract), when another task consumes your contract. Commit only the types, the fixtures, and the contract checks. Push that commit only if a consumer runs on another machine.
+
+In every case, open the PR only after the gate reports `ready` for the complete change. A published contract is not a delivery. Its files are part of the final candidate, so the checks and the reviews cover them again.
 
 ## 1. Commit
 

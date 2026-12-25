@@ -208,8 +208,10 @@ export function nextStep(ledger) {
   function integrationBlocker({ producer, consumer }) {
     if (!isDeliverable(producer)) return `${producer} is not ready to deliver`;
     const report = reports.get(consumer)[0];
+    // The coordinator checks ancestry only for a done callback, and records a failed check as blocked.
+    if (report?.status !== "done") return `${consumer} has not reported a result that contains ${producer}`;
     const current = publication(producer);
-    const used = report?.contracts[producer];
+    const used = report.contracts[producer];
     if (!sameContract(used, current.contract) || used.head !== current.head) {
       return `the result does not use ${producer} at ${current.head}`;
     }

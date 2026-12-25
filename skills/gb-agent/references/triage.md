@@ -76,7 +76,7 @@ For `applicable` and `required`, search `.agents/skills/*/coverage.json` for a r
 - `covered` means that a record with the status `active` states the property. Its `method` is `model`, `bounded-code`, or `code-proof`. Run its `command` in Verify. That check is then a required check.
 - `gap` means that no such record exists. A draft is a gap. Generated tests are also a gap, because they cover only the inputs that ran.
 
-For a gap, name the property without coverage in your report and suggest that the user run `/setup-formal-verify`. Do not install a solver in this task. If the requirement is `applicable`, continue with behavioral tests. If the requirement is `required`, you can still implement the change and run the other checks. Then report `blocked`, and do not start Review until the formal check reports `pass`.
+For a gap, name the property without coverage in your report and suggest that the user run `/setup-formal-verify`. Do not install a solver in this task. If the requirement is `applicable`, continue with behavioral tests. If the requirement is `required`, you can still implement the change and run the other checks. Then report `blocked`, and do not start Review until an active proof check covers the property. The delivery gate still needs a `pass` from that check.
 
 ## Write the routing record
 

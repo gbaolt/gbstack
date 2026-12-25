@@ -17,13 +17,19 @@ export function installedJarPath(skillDir) {
   return path.join(skillDir, ".tools", "tla2tools.jar");
 }
 
-const PROPERTY_SECTIONS = ["INVARIANT", "INVARIANTS", "PROPERTY", "PROPERTIES"];
+// TLC checks a state predicate under PROPERTY only in the initial states, so the section matters.
+const PROPERTY_SECTIONS = {
+  INVARIANT: "INVARIANT",
+  INVARIANTS: "INVARIANT",
+  PROPERTY: "PROPERTY",
+  PROPERTIES: "PROPERTY",
+};
 const OTHER_SECTIONS = [
   "ACTION_CONSTRAINT", "ACTION_CONSTRAINTS", "ALIAS", "CHECK_DEADLOCK", "CONSTANT", "CONSTANTS", "CONSTRAINT",
   "CONSTRAINTS", "INIT", "NEXT", "POSTCONDITION", "SPECIFICATION", "SYMMETRY", "TYPE", "TYPE_CONSTRAINT", "VIEW",
 ];
 
-/** Reads the property names from a plain .cfg file. Rejects any text that TLC could read differently. */
+/** Reads entries such as "INVARIANT TypeOK" from a plain .cfg file. Rejects any text that TLC could read differently. */
 function enabledProperties(config) {
   const text = config.replaceAll("\r\n", "\n");
   if (/[^\x20-\x7e\t\n]/.test(text)) throw new Error("the .cfg file must hold only printable ASCII, tabs, and newlines");
@@ -33,12 +39,12 @@ function enabledProperties(config) {
   if (directives.includes("(*")) throw new Error("the .cfg file must use \\* comments, not (* *) comments");
 
   const enabled = new Set();
-  let inPropertySection = false;
+  let section = null;
   for (const word of directives.match(/\S+/g) ?? []) {
-    if (PROPERTY_SECTIONS.includes(word)) inPropertySection = true;
-    else if (OTHER_SECTIONS.includes(word)) inPropertySection = false;
-    else if (inPropertySection && !/^\w+$/.test(word)) throw new Error(`${word} is not a property name in the .cfg file`);
-    else if (inPropertySection) enabled.add(word);
+    if (Object.hasOwn(PROPERTY_SECTIONS, word)) section = PROPERTY_SECTIONS[word];
+    else if (OTHER_SECTIONS.includes(word)) section = null;
+    else if (section && !/^\w+$/.test(word)) throw new Error(`${word} is not a property name in the .cfg file`);
+    else if (section) enabled.add(`${section} ${word}`);
   }
   return enabled;
 }
@@ -48,13 +54,13 @@ export function prepare({ skillDir, evidenceDir, coverage }) {
   const configs = fs.readdirSync(modelDir).filter((name) => name.endsWith(".cfg"));
   if (configs.length !== 1) throw new Error(`model/ must hold exactly one .cfg file, found ${configs.length}`);
 
-  // Without this check, TLC passes a configuration that no longer names the promised property.
+  // Without this check, TLC passes a configuration that no longer checks the promised property.
   const required = coverage.modelProperties;
   if (!Array.isArray(required) || required.length === 0) {
-    throw new Error("coverage.json must list the promised property names in modelProperties");
+    throw new Error("coverage.json must list the promised properties in modelProperties, such as INVARIANT TypeOK");
   }
   const enabled = enabledProperties(fs.readFileSync(path.join(modelDir, configs[0]), "utf8"));
-  const disabled = required.filter((name) => !enabled.has(name));
+  const disabled = required.filter((entry) => !enabled.has(entry));
   if (disabled.length > 0) throw new Error(`${configs[0]} does not enable ${disabled.join(", ")}`);
 
   const jar = path.resolve(process.env.TLA2TOOLS_JAR || installedJarPath(skillDir));

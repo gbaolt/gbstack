@@ -2,7 +2,7 @@
 	"area": "job-retry-model",
 	"status": "active",
 	"property": "At most one worker processes the job successfully.",
-	"modelProperties": ["ProcessedAtMostOnce"],
+	"modelProperties": ["INVARIANT ProcessedAtMostOnce"],
 	"sourcePaths": ["src/job-queue.mjs"],
 	"symbols": ["src/job-queue.mjs#claimJob", "src/job-queue.mjs#runWorker"],
 	"assumptions": [

@@ -51,7 +51,7 @@ Create these files in `.agents/skills/<area>/`:
 - `scripts/check.mjs`. Copy [`templates/check.mjs`](templates/check.mjs) unchanged. It needs Node.js 22 or later and Git.
 - `scripts/tool.mjs`. For TLC, copy [`templates/tlc/tool.mjs`](templates/tlc/tool.mjs) and [`templates/tlc/install-tool.mjs`](templates/tlc/install-tool.mjs), and list Java 11 or later as a setup requirement. For another tool, write an adapter that follows [the adapter contract](references/coverage-and-adapter.md#adapter-contract).
 - `model/<Module>.tla` and `model/<Module>.cfg` for TLC. Keep exactly one `.cfg` file. Make sure that the normal end of the system is not a deadlock.
-- `coverage.json`. Follow [the coverage record](references/coverage-and-adapter.md#coverage-record). For TLC, list the promised property names in `modelProperties`. Set `status` to `draft` and `syncCommit` to the full SHA of `HEAD`.
+- `coverage.json`. Follow [the coverage record](references/coverage-and-adapter.md#coverage-record). For TLC, list the promised properties in `modelProperties`, such as `INVARIANT ProcessedAtMostOnce`. Set `status` to `draft` and `syncCommit` to the full SHA of `HEAD`.
 - `SKILL.md`, under 80 lines, with `name: <area>` and a `description` that names the covered code and says when to run the check. Do not set `disable-model-invocation: true`.
 
 Put these sections in the generated `SKILL.md`:

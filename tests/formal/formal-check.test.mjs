@@ -142,9 +142,10 @@ test("a model configuration that drops the promised property is inconclusive", (
     "\\* \u2028INVARIANT ProcessedAtMostOnce": /printable ASCII/,
     "\\* comment\rCONSTRAINT\nProcessedAtMostOnce": /printable ASCII/,
     "CONSTANT Label = INVARIANT ProcessedAtMostOnce = 1": /= is not a property name/,
-    "CONSTRAINT ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
-    "\\* ProcessedAtMostOnce": /does not enable ProcessedAtMostOnce/,
-    'CONSTANT Label = "check INVARIANT ProcessedAtMostOnce here"': /does not enable ProcessedAtMostOnce/,
+    "PROPERTY ProcessedAtMostOnce": /does not enable INVARIANT ProcessedAtMostOnce/,
+    "CONSTRAINT ProcessedAtMostOnce": /does not enable INVARIANT ProcessedAtMostOnce/,
+    "\\* ProcessedAtMostOnce": /does not enable INVARIANT ProcessedAtMostOnce/,
+    'CONSTANT Label = "check INVARIANT ProcessedAtMostOnce here"': /does not enable INVARIANT ProcessedAtMostOnce/,
     "(* INVARIANT ProcessedAtMostOnce *)": /must use/,
   };
 

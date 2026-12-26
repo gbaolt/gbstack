@@ -1,7 +1,7 @@
 {
   "name": "gbstack",
   "version": "0.8.7",
-  "description": "Agent skills, gb-agent and reviewer agents, hooks, and unslop writing rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration, specialist teamwork (/teamwork), and live-browser UI reviews.",
+  "description": "Agent skills, gb-agent and reviewer agents, hooks, and unslop writing rules for T3 Code lead engineering (/gb-agent), parallel PR orchestration, specialist teamwork (/teamwork), live-browser UI reviews, and optional formal checks (/setup-formal-verify).",
   "author": {
     "name": "Gia Bảo",
     "url": "https://github.com/gbaolt"
@@ -25,6 +25,9 @@
     "council",
     "setup-verify",
     "maintain-verify",
+    "setup-formal-verify",
+    "maintain-formal-verify",
+    "formal-verification",
     "instruction",
     "unslop",
     "engineering"
@@ -34,7 +37,7 @@
   "interface": {
     "displayName": "gbstack",
     "shortDescription": "T3 Code lead engineering, parallel PR orchestration, specialist teamwork, and live-browser UI review",
-    "longDescription": "Plugin bundle for T3 Code providing the /gb-agent lead engineering workflow with an activation hook, wave-based parallel PR dispatchers (/orchestrate and /orchestrate-poteto) with mid-flight steering, collaborative specialist teams (/teamwork), role-to-model configuration (/setup-gbstack), and live-browser UI reviews (/ui-review).",
+    "longDescription": "Plugin bundle for T3 Code providing the /gb-agent lead engineering workflow with an activation hook, wave-based parallel PR dispatchers (/orchestrate and /orchestrate-poteto) with mid-flight steering, collaborative specialist teams (/teamwork), role-to-model configuration (/setup-gbstack), live-browser UI reviews (/ui-review), and optional project formal checks (/setup-formal-verify and /maintain-formal-verify).",
     "developerName": "Gia Bảo",
     "category": "Developer Tools",
     "capabilities": [

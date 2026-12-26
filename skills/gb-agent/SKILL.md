@@ -15,7 +15,7 @@ Own a task from triage through verified delivery, route specialized work to role
 
 - **Locked-spec worker.** Your brief points to [`references/worker.md`](references/worker.md). Follow only `worker.md` and `engineering-principles/SKILL.md`, and skip this file.
 - **Spawned.** You run as `gbstack:gb-agent` or your prompt says "work as a spawned gb-agent". Own only the steps your prompt names (default: Triage through Verify, handing back the uncommitted diff).
-- **Owner.** Every other start (`/gb-agent`, `/orchestrate` or `/teamwork` kickoff, or model load) owns every step.
+- **Owner.** Follow the delivery request in the user prompt or the parent kickoff. A PR lead for `/orchestrate` or `/teamwork` always takes the full path.
 
 Never run steps your parent owns. Read from your prompt: **Task**, **Write scope** (default: smallest file set needed), **Acceptance bar** (default: repo checks for touched code), optional **Plan detail** (`macro` or `detailed`) and **Sub-delegation** (`on` or `off`), and **Report target** (a thread ID via `t3_thread_send`, or your final message when solo).
 
@@ -30,13 +30,23 @@ A spawned agent may share its checkout with sibling subagents. Edit and verify o
 - **Never self-approve reviews.** Code and UI review need independent read-only reviewers ([`references/review.md`](references/review.md)).
 - **Lead with user impact.** Cite command output or `file:line` for every claim; mark inferences explicitly.
 
-## Pipeline
+## Choose the stopping point and path
 
-### 1. Load config and boundaries
+For solo coding, leave edits uncommitted by default. Treat this as local-only throughout the workflow. A request to commit stops at a local commit. A request to push stops at the remote branch. Open a PR only when requested. Preserve these limits even if the task grows.
 
-Resolve roles from the first source present: prompt role table, a preset named in the prompt, `<repo>/.agents/gbstack-agents.md`, the gbstack block in your instructions, or your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, `~/.gemini/`). Defaults: `lead` = `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `ui-review` = `antigravity/gemini-4-neon @medium`; `perf-issue` = `antigravity/gemini-4-neon @high`; `frontend`, `backend`, `implementer`, `research`, `verifiers`, `code-review` = `inherit-parent`.
+1. Keep planning and research read-only apart from requested artifacts. For review alone, use [gb-review](../gb-review/SKILL.md). Keep worker and parent assignments within their stated scope.
+2. For a small solo fix, wording edit, or feature that follows an existing pattern, read [the quick path](references/quick.md) before resolving models. Use it only for local edits or a requested local commit. Stop after a successful quick report.
+3. Use the full path for publication, explicit thoroughness or independent review, and any task that fails the quick criteria. A request for speed never lowers a requirement.
 
-When the prompt names a preset (for example "run in token-efficient preset" or "use max-quality preset"), read that heading from `<repo>/.agents/gbstack-presets.md`, then your harness's `gbstack/gbstack-presets.md`. If no presets file has it, resolve `max-quality` from the built-in defaults or `token-efficient` from `orchestrator_capabilities` (strong models for `lead`, `code-review`, `ui-review`; `inherit-parent` for `verifiers`; fast worker models at `high` effort for `frontend`, `backend`, `implementer`, `research`), and note that `/setup-gbstack` saves reusable presets.
+## Full path
+
+### 1. Resolve roles when needed
+
+Resolve only the roles needed for the next delegation. Skip catalog discovery when no role needs it.
+
+Resolve roles from the first source present: prompt role table, a preset named in the prompt, `<repo>/.agents/gbstack-agents.md`, the gbstack block in your instructions, or your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, `~/.gemini/`). If a source leaves a role unset, use the next source. If no source sets it, fill it from `max-quality` in [`references/model-presets.md`](references/model-presets.md).
+
+When the prompt names a preset (for example "run in token-efficient preset"), read [`references/model-presets.md`](references/model-presets.md) and build its role table from the live catalog. Mention that `/setup-gbstack` can save the result as the role config.
 
 Unavailable non-review roles fall back to `inherit-parent` (note in report). `code-review` and `ui-review` never fall back; `gb-review` escalates instead.
 
@@ -47,9 +57,11 @@ Read each phase's reference right before running it:
 1. Triage -> [`references/triage.md`](references/triage.md)
 2. Investigate and Plan -> [`references/plan.md`](references/plan.md) (skip planning on Tier 1 or `Plan detail: detailed`; stop here for `Plan` and `Research only`)
 3. Implement -> [`references/implement.md`](references/implement.md)
-4. Verify and pre-review diff gate -> [`references/verify.md`](references/verify.md)
-5. Commit, Push, and PR -> [`references/pr.md`](references/pr.md) (skip Push and PR if local-only)
-6. Review -> [`references/review.md`](references/review.md)
+4. Check the diff, commit locally by default, freeze the candidate, and Verify -> [`references/verify.md`](references/verify.md)
+5. Review the same candidate while Verify runs -> [`references/review.md`](references/review.md)
+6. For a requested commit, push, or PR, follow [the delivery instructions](references/pr.md) through the requested stopping point. For uncommitted work, report the gated result without entering step 6.
+
+Read `verify.md` and `review.md` together, because Verify and Review run at the same time. Start step 6 only after the delivery gate in `verify.md` reports `ready`. If you do not own Review, stop after Verify and return `review-pending`.
 
 ### 3. Coordinate with siblings
 
@@ -69,10 +81,11 @@ Route delegated code to `frontend`, `backend`, `implementer`, `bug-fix`, or `per
 Read <abs path to references/worker.md> and work as a locked-spec worker.
 Read-only pointers: <2 to 5 file:line anchors and reusable helpers>
 Locked contract: <exact types, signatures, or payloads not to alter>
+Invariants: <what must remain true, what happens if it fails, and the source of each promise>
 Edit plan and Write scope: <ordered files and exact behavior per file>
 Non-goals and bans: <untouched areas; no as any, @ts-ignore, skipped tests, or scope creep>
 Required test assertions: <concrete observable behaviors and edge cases>
-Verify commands: <exact quiet commands and pass criteria>
+Verify commands: <for each check: checkId, owner, exact quiet command, input paths with the lockfile, and pass criteria>
 Report target: <thread ID or "your final message">
 ```
 

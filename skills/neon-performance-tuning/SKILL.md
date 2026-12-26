@@ -35,7 +35,7 @@ Every change follows `../engineering-principles/SKILL.md`. A metric gain never j
 
 Read `.agents/skills/verify/SKILL.md` before you measure anything.
 
-If `.agents/skills/verify/SKILL.md` does not exist, read `../setup-verify/SKILL.md` and run it first to create and prove `.agents/skills/verify/` and `.claude/skills/verify/`. Open the generated verification skill as its own first draft PR and run gb-agent's Review step on it, so each performance PR contains only performance changes. Keep the generated scripts available locally to benchmark every performance PR.
+If `.agents/skills/verify/SKILL.md` does not exist, read `../setup-verify/SKILL.md` and run it first to create and prove `.agents/skills/verify/` and `.claude/skills/verify/`. Run the gb-agent Verify and Review steps on the generated skill before opening its separate draft PR. Keep the generated scripts available locally to benchmark every performance PR.
 
 Use the project verify scripts for every measurement:
 

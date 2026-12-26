@@ -153,7 +153,7 @@ const SESSION_START_CONTEXT = [
   "- touches more than one file or changes a shared signature or contract,",
   "- involves a design or architecture decision, or",
   "- is a bug with an unknown root cause or a performance issue.",
-  "For small one-file edits or direct questions, work directly and verify against the real artifact.",
+  "For one-file edits, use the gb-agent quick criteria and Focused Verify. Risk, uncertainty, independent review, or publication requires the full path. Leave solo edits uncommitted by default. Answer direct questions directly.",
   "User instructions (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`) and explicit slash commands (such as `/orchestrate`, `/teamwork`, `/poteto-mode`, or standalone skills) take precedence over this hook.",
   "</gb-agent-routing>",
 ].join("\n");

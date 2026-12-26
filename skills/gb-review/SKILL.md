@@ -27,7 +27,7 @@ Record the base commit, the `head` SHA, the `tree`, the review range, and the li
 
 ### 2. Resolve the reviewer models
 
-Resolve the `code-review` and `ui-review` roles as step 1 of [gb-agent's pipeline](../gb-agent/SKILL.md#1-load-config-and-boundaries) does. If a model you need is unavailable, return `needs-decision` instead of switching models.
+Follow [gb-agent's role rules](../gb-agent/SKILL.md#1-resolve-roles-when-needed) for each required reviewer. Resolve `ui-review` only when step 5 requires it. If a required model is unavailable, return `needs-decision` instead of switching models.
 
 If your harness can't spawn subagents, as with a Claude Code subagent, stop here and return `review-pending`. No independent reviewer can run from here.
 

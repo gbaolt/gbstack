@@ -18,7 +18,7 @@ If you own only Implement and Verify in a checkout that you share with sibling w
 
 Choose the candidate before you start any review.
 
-- For an isolated PR, [commit locally](pr.md#local-commit) on the feature branch. Let hooks finish. Inspect any changes they made before you freeze the result. Keep the commit local.
+- For an isolated commit, push, or PR request, [commit locally](pr.md#local-commit) on the feature branch. Let hooks finish. Inspect any changes they made before you freeze the result. Keep the commit local.
 - Keep edits uncommitted if you lack commit authority, the user wants uncommitted work, or the checkout is shared. Use the same path for local-only work unless the user requested a commit. You can also defer the commit when slow hooks duplicate integrated checks. Wait for all writers to finish before you freeze a shared checkout.
 - If you already have a clean commit for the change, use that commit. Never create an empty commit to start a review.
 
@@ -34,7 +34,7 @@ Use the `formalCoverage` field of the routing record as a starting point. If the
 2. Compare the list with `sourcePaths` in every `.agents/skills/*/coverage.json`. Compare the covered files with `syncCommit` too, because an older commit can also have changed them.
 3. Look for changes outside those paths that can break a covered property. Examples are a function that a covered file calls, a new writer of the same state, and a dependency version in the lockfile.
 4. For each active record that matches, add its command as a `formal:<area>` check and list it in `required`. Set `state` to `covered` if one of these records has the method `model`, `bounded-code`, or `code-proof`. If the only matches are `generated-tests`, set `state` to `gap`, because they are not proofs. If nothing matches, record the reason. Do not install or start a solver for an unrelated change.
-5. If a check reports `stale`, wait for the other lanes to finish. Compare the code with the trace table. Use [maintain-formal-verify](../../maintain-formal-verify/SKILL.md) to reconcile the coverage. Set `syncCommit` only to a commit that contains the covered code. If the code needs a commit and you cannot commit it, report `blocked`. Preserve that commit when you update the coverage. Restart at step 1 after any change.
+5. If a check reports `stale`, wait for the other lanes to finish. Compare the code with the trace table. Use [maintain-formal-verify](../../maintain-formal-verify/SKILL.md) to reconcile the coverage. Set `syncCommit` only to a commit that contains the covered code. If the code needs a commit and you lack permission to commit it, report `blocked`. Preserve that commit when you update the coverage. Restart at step 1 after any change.
 
 If `requirement` is `required`, report `blocked` until a check that uses a proof method passes. A draft check and a generated test are not proofs. If no active proof check covers the property, do not start Review. If one does, run it together with the reviews in step 5.
 

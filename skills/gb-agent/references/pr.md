@@ -1,6 +1,6 @@
 # Step 6: Confirm the commit and publish the PR
 
-For an isolated PR, use the local commit instructions during [candidate preparation](verify.md#2-freeze-the-candidate). Wait for the [delivery gate](verify.md#6-run-the-delivery-gate) before publication. Never push local-only work.
+For an isolated PR, use the local commit instructions during [candidate preparation](verify.md#2-freeze-the-candidate). Wait for the [delivery gate](verify.md#6-run-the-delivery-gate) before publication. Never push local-only work. A local commit request ends after commit confirmation. A push request ends after step 2 unless the user also requested a PR.
 
 ## Local commit
 
@@ -18,7 +18,7 @@ For [early contract publication](teamwork.md#publish-a-contract), commit only th
 1. Require `ready` for the complete change. If the candidate already has a commit, keep it. Otherwise, follow [Local commit](#local-commit) now if you own Commit. If you lack that authority, return the reviewed tree to the owner without publishing.
 2. For a deferred commit, run `candidate.mjs gate --committed <manifest>` on the result. For a commit that passed this gate during Verify, confirm that the head SHA has not moved and the checkout remains clean. Without Node.js, use the [manual gate](verify.md#work-without-nodejs).
 3. If the committed tree differs from the reviewed tree, return to the [fix loop](review.md#2-fix-loop-and-gate). Never publish a different head without confirming its gate.
-4. Stop here for local-only work. Open a PR only after the complete change passes. This rule also applies to drafts.
+4. Stop here unless the user or parent requested a push or PR. Open a PR only after the complete change passes. This rule also applies to drafts.
 
 ## 2. Push
 
@@ -26,6 +26,8 @@ For [early contract publication](teamwork.md#publish-a-contract), commit only th
 2. Push with upstream tracking: `git push -u origin <branch>`.
 3. If the branch already exists remotely and was rebased during a fix round, use `--force-with-lease` only on your own feature branch; never force-push to shared or default branches.
 4. Record the pushed `branch` name and `head` commit SHA (`git rev-parse HEAD`) for the PR and the report.
+
+Stop after the push unless the request includes a PR.
 
 ## 3. Open or update the PR
 

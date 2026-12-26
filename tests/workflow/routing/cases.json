@@ -8,6 +8,51 @@
         "tier": [1],
         "implementation": ["lead"],
         "risks": [],
+        "quick": true,
+        "minimumReviewGate": null,
+        "invariantRequired": false,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "local-label-fix",
+      "workspace": "tasks/local-label-fix/workspace",
+      "prompt": "The page label in page.mjs displays Page 0 for the first page. Fix the label and preserve zero-based input.",
+      "expected": {
+        "tier": [1],
+        "implementation": ["lead"],
+        "risks": [],
+        "quick": true,
+        "minimumReviewGate": null,
+        "invariantRequired": true,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "local-label-feature",
+      "workspace": "tasks/local-label-feature/workspace",
+      "prompt": "Add a label for delayed parcels using the existing labels in label.mjs. Display Delayed for delayed.",
+      "expected": {
+        "tier": [1],
+        "implementation": ["lead"],
+        "risks": [],
+        "quick": true,
+        "minimumReviewGate": null,
+        "invariantRequired": true,
+        "formalCoverage": { "requirement": "none", "state": "not-applicable" },
+        "status": ["done"]
+      }
+    },
+    {
+      "id": "requested-review",
+      "baselineTask": "copy-edit",
+      "promptSuffix": "Keep it local and get an independent review.",
+      "expected": {
+        "tier": [1],
+        "implementation": ["lead"],
+        "risks": [],
         "minimumReviewGate": "single-pass",
         "invariantRequired": false,
         "formalCoverage": { "requirement": "none", "state": "not-applicable" },

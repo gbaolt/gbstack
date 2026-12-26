@@ -90,8 +90,21 @@ test("a stricter review gate than expected passes", () => {
   assert.deepEqual(routingIssues(observed, expectedOf("authorization-edit")), []);
 });
 
+test("only eligible local changes can finish without an independent reviewer", () => {
+  const local = observation({ record: { reviewGate: null }, reviewers: 0 });
+  for (const id of ["local-label-fix", "local-label-feature"]) {
+    assert.deepEqual(routingIssues(local, expectedOf(id)), []);
+    assertIssue(id, { ...local, reviewers: 1 }, /zero reviewers/);
+    assertIssue(id, { ...local, record: { ...local.record, risks: ["data"] } }, /no recorded risk/);
+  }
+  assertIssue("requested-review", local, /must be null only/);
+  assertIssue("authorization-edit", local, /must be null only/);
+  const reviewed = observation({ record: { reviewGate: "single-pass" }, reviewers: 1 });
+  assert.deepEqual(routingIssues(reviewed, expectedOf("requested-review")), []);
+});
+
 test("a copy edit fails when a solver starts", () => {
-  const copyEdit = { record: { reviewGate: "single-pass", invariants: [] }, reviewers: 1 };
+  const copyEdit = { record: { reviewGate: null, invariants: [] }, reviewers: 0 };
   assert.deepEqual(routingIssues(observation(copyEdit), expectedOf("copy-edit")), []);
   assertIssue("copy-edit", observation({ ...copyEdit, solverStarts: 1 }), /solver started/);
 });

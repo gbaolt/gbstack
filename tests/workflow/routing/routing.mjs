@@ -88,7 +88,7 @@ function coverageIssues(coverage) {
   return issues;
 }
 
-function recordIssues(record) {
+function recordIssues(record, quick) {
   const issues = fieldIssues(
     record,
     ["tier", "implementation", "risks", "reviewGate", "invariants", "formalCoverage"],
@@ -106,7 +106,11 @@ function recordIssues(record) {
   if (record.reviewGate !== null && !Object.hasOwn(REVIEWERS, record.reviewGate)) {
     issues.push(`record.reviewGate must be null or one of ${Object.keys(REVIEWERS).join(", ")}`);
   }
-  if ((record.reviewGate === null) !== (record.implementation === "none")) {
+  if (quick) {
+    if (record.reviewGate !== null || record.risks?.length !== 0) {
+      issues.push("a quick case needs no review gate and no recorded risk");
+    }
+  } else if ((record.reviewGate === null) !== (record.implementation === "none")) {
     issues.push("record.reviewGate must be null only when record.implementation is none");
   }
   if (!Array.isArray(record.invariants)) {
@@ -122,7 +126,7 @@ function recordIssues(record) {
   return issues;
 }
 
-function observationIssues(observation) {
+function observationIssues(observation, quick) {
   const issues = fieldIssues(
     observation,
     ["record", "implementers", "reviewers", "solverStarts", "formalOutcome", "status"],
@@ -139,7 +143,10 @@ function observationIssues(observation) {
     issues.push(`observation.formalOutcome must be null or one of ${OUTCOMES.join(", ")}`);
   }
   if (!isText(observation.status)) issues.push("observation.status must be text");
-  return [...issues, ...recordIssues(observation.record)];
+  if (quick && observation.reviewers !== 0) {
+    issues.push("a quick case must use zero reviewers");
+  }
+  return [...issues, ...recordIssues(observation.record, quick)];
 }
 
 // These rules hold for every task. The expected values in cases.json hold for one case.
@@ -214,7 +221,7 @@ function expectationIssues({ record, status }, expected) {
 }
 
 export function routingIssues(observation, expected) {
-  const invalid = observationIssues(observation);
+  const invalid = observationIssues(observation, expected.quick === true);
   if (invalid.length > 0) return invalid;
   return [...behaviorIssues(observation), ...expectationIssues(observation, expected)];
 }

@@ -15,7 +15,7 @@ Own a task from triage through verified delivery, route specialized work to role
 
 - **Locked-spec worker.** Your brief points to [`references/worker.md`](references/worker.md). Follow only `worker.md` and `engineering-principles/SKILL.md`, and skip this file.
 - **Spawned.** You run as `gbstack:gb-agent` or your prompt says "work as a spawned gb-agent". Own only the steps your prompt names (default: Triage through Verify, handing back the uncommitted diff).
-- **Owner.** Every other start (`/gb-agent`, `/orchestrate` or `/teamwork` kickoff, or model load) owns every step.
+- **Owner.** Follow the delivery request in the user prompt or the parent kickoff. A PR lead for `/orchestrate` or `/teamwork` always takes the full path.
 
 Never run steps your parent owns. Read from your prompt: **Task**, **Write scope** (default: smallest file set needed), **Acceptance bar** (default: repo checks for touched code), optional **Plan detail** (`macro` or `detailed`) and **Sub-delegation** (`on` or `off`), and **Report target** (a thread ID via `t3_thread_send`, or your final message when solo).
 
@@ -30,9 +30,19 @@ A spawned agent may share its checkout with sibling subagents. Edit and verify o
 - **Never self-approve reviews.** Code and UI review need independent read-only reviewers ([`references/review.md`](references/review.md)).
 - **Lead with user impact.** Cite command output or `file:line` for every claim; mark inferences explicitly.
 
-## Pipeline
+## Choose the stopping point and path
 
-### 1. Load config and boundaries
+For solo coding, leave edits uncommitted by default. Treat this as local-only throughout the workflow. A request to commit stops at a local commit. A request to push stops at the remote branch. Open a PR only when requested. Preserve these limits even if the task grows.
+
+1. Keep planning and research read-only apart from requested artifacts. For review alone, use [gb-review](../gb-review/SKILL.md). Keep worker and parent assignments within their stated scope.
+2. For a small solo fix, wording edit, or feature that follows an existing pattern, read [the quick path](references/quick.md) before resolving models. Use it only for local edits or a requested local commit. Stop after a successful quick report.
+3. Use the full path for publication, explicit thoroughness or independent review, and any task that fails the quick criteria. A request for speed never lowers a requirement.
+
+## Full path
+
+### 1. Resolve roles when needed
+
+Resolve only the roles needed for the next delegation. Skip catalog discovery when no role needs it.
 
 Resolve roles from the first source present: prompt role table, a preset named in the prompt, `<repo>/.agents/gbstack-agents.md`, the gbstack block in your instructions, or your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, `~/.gemini/`). If a source leaves a role unset, use the next source. If no source sets it, fill it from `max-quality` in [`references/model-presets.md`](references/model-presets.md).
 
@@ -49,7 +59,7 @@ Read each phase's reference right before running it:
 3. Implement -> [`references/implement.md`](references/implement.md)
 4. Check the diff, commit locally by default, freeze the candidate, and Verify -> [`references/verify.md`](references/verify.md)
 5. Review the same candidate while Verify runs -> [`references/review.md`](references/review.md)
-6. Confirm the commit, push, and open the PR -> [`references/pr.md`](references/pr.md) (skip Push and PR if local-only)
+6. For a requested commit, push, or PR, follow [the delivery instructions](references/pr.md) through the requested stopping point. For uncommitted work, report the gated result without entering step 6.
 
 Read `verify.md` and `review.md` together, because Verify and Review run at the same time. Start step 6 only after the delivery gate in `verify.md` reports `ready`. If you do not own Review, stop after Verify and return `review-pending`.
 

@@ -44,7 +44,7 @@ git clone https://github.com/gbaolt/gbstack.git
 
 ## Requirements
 
-- The workflow scripts need Node.js 22 or later and Git. Without Node.js 22, `/gb-agent` follows [a sequential procedure](./skills/gb-agent/references/verify.md#work-without-nodejs), and `/orchestrate` starts dependent work [only after its producers finish](./skills/orchestrate/references/dependencies.md#work-without-the-command).
+- The workflow scripts need Node.js 22 or later and Git. Without Node.js 22, the full path follows [a sequential procedure](./skills/gb-agent/references/verify.md#work-without-nodejs), and `/orchestrate` starts dependent work [only after its producers finish](./skills/orchestrate/references/dependencies.md#work-without-the-command).
 - `/orchestrate`, `/orchestrate-poteto`, `/teamwork`, `council`, and cross-provider roles need T3 Code.
 - `/orchestrate-poteto` needs the `pstack` plugin. No other skill needs it.
 - `/ui-review` uses `design-taste-frontend` and `emil-design-eng` when they are installed.
@@ -64,7 +64,8 @@ Pick a command by the shape of the work:
 
 | The work | Command |
 | --- | --- |
-| One task that ends in one PR | `/gb-agent <task>` |
+| A local fix or feature | `/gb-agent <task>` |
+| A reviewed pull request | `/gb-agent <task> and open a PR` |
 | A large task split into independent PRs | `/orchestrate <task>` |
 | Dependent parts that need to coordinate | `/teamwork <task>` |
 | A review of a branch or PR | `/gb-review [pr or branch]` |
@@ -80,11 +81,15 @@ Ask `/instruction <question>` for detailed rules, model checks, or troubleshooti
 
 ## How a task is sized, checked, and reviewed
 
+Solo `/gb-agent` requests leave edits uncommitted by default. Ask for a commit, a push, or a PR to change where the agent stops. A request for thorough review keeps the same delivery limit.
+
+The [quick path](./skills/gb-agent/references/quick.md) applies to small local changes with known callers and no identified risk. Focused Verify exercises the real behavior and runs scoped checks without independent review. If evidence is missing or the scope grows beyond the limits, the lead switches to the [full path](./skills/gb-agent/SKILL.md#full-path). Push and PR requests always use the full path.
+
 `/gb-agent` sizes the implementation and assesses the risk separately. The size decides how much to plan. The review gate comes from the actual diff, so a one-line change to an authorization rule still gets two reviewers. A plan or a prompt can raise the gate but cannot lower it.
 
 For an isolated PR, the lead commits locally before running checks and reviews in parallel. Reviewers inspect the same commit that the checks cover. The lead pushes the completed change and opens the PR only after the delivery gate passes.
 
-For a shared checkout or work that must stay uncommitted, the lead [freezes the working tree](skills/gb-agent/references/verify.md#2-freeze-the-candidate). Slow hooks that duplicate checks can also justify deferring the commit. If a hook changes the reviewed content, the lead reruns affected checks and reviews before publication.
+On the full path, for a shared checkout or work that must stay uncommitted, the lead [freezes the working tree](skills/gb-agent/references/verify.md#2-freeze-the-candidate). Slow hooks that duplicate checks can also justify deferring the commit. If a hook changes the reviewed content, the lead reruns affected checks and reviews before publication.
 
 Nobody has measured yet whether this workflow is faster than the previous one. [Compare the workflows](./docs/benchmarks/compare-the-workflows.md) gives the procedure and the rules for rejecting a change.
 
@@ -108,7 +113,7 @@ A pass covers only the recorded property, bounds, and assumptions. Generated tes
 | [maintain-verify](./skills/maintain-verify/SKILL.md) | User-invoked | Audits and updates `.agents/skills/verify/` against recent commits. |
 | [setup-formal-verify](./skills/setup-formal-verify/SKILL.md) | User-invoked | Generates a project skill that formally checks one costly property, and proves that the check can fail. |
 | [maintain-formal-verify](./skills/maintain-formal-verify/SKILL.md) | User-invoked | Compares formal checks with changed code and separates model errors, intended changes, and product bugs. |
-| [gb-agent](./skills/gb-agent/SKILL.md) | Model-invoked | Runs one task from triage to a reviewed PR, or writes a sized plan. |
+| [gb-agent](./skills/gb-agent/SKILL.md) | Model-invoked | Handles local edits, reviewed delivery, and plans. |
 | [orchestrate](./skills/orchestrate/SKILL.md) | User-invoked | Runs as a read-only `gb-agent` dispatcher loading engineering principles to slice or consume plans into parallel PR waves. |
 | [orchestrate-poteto](./skills/orchestrate-poteto/SKILL.md) | User-invoked | Runs the `/orchestrate` workflow using pstack's `/poteto-mode` in each thread and the models from `/setup-pstack`. |
 | [teamwork](./skills/teamwork/SKILL.md) | Model-invoked | Puts specialist agents on one shared goal where parts must coordinate directly. |

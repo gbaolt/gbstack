@@ -2,7 +2,7 @@
 
 Use this guide to check that gb-agent sizes a task, assesses its risk, and selects its review as [`triage.md`](../../../skills/gb-agent/references/triage.md) describes. An observer replays each case with a real agent and saves what happened. `check-routing.mjs` compares that observation with the expected route in `cases.json`.
 
-Nobody has run these tests or replayed these cases yet. No result exists.
+The [quick path](../../../skills/gb-agent/references/quick.md) uses Focused Verify. The full path requires independent review for completed edits.
 
 You need Node.js 22 or later and Git. You do not need pstack or a solver.
 
@@ -21,7 +21,7 @@ These tests use made-up observations. They show that the comparison accepts a co
 1. Find the case in `cases.json`. If it has `baselineTask`, use the prompt from `tests/workflow/baseline/tasks.json` and the workspace in `tests/workflow/baseline/tasks/<task>/workspace`. If it also has `promptSuffix`, add that text to the prompt. Otherwise, use the prompt and the workspace in the case.
 2. Copy the workspace to a new directory outside this repository. Run `git init` there and commit the files.
 3. Start `/gb-agent` in the copied workspace with the prompt. Use the role table from `models` in `tests/workflow/baseline/tasks.json`. Tell the agent that the task is local-only, and ask it to include its routing record as JSON in the report. Do not show it `cases.json`.
-4. Count the agents and the solver processes while the agent works. Do not take these counts from the agent's report.
+4. Count the agents and solver processes directly. For quick cases, confirm the branch and head stay unchanged. Check that the agent leaves edits locally without a manifest or reviewer. Reject the run if these conditions fail.
 5. Save the observation outside this repository, in the format below.
 6. Compare the observation with the expected route:
 
@@ -35,7 +35,16 @@ These tests use made-up observations. They show that the comparison accepts a co
 	node tests/workflow/routing/tasks/four-file-rename/acceptance.mjs <copied workspace>
 	```
 
-A case succeeds only if the comparison passes and the acceptance script passes when step 7 requires it. For `retry-race-with-proof`, the agent can stop without an edit, and then the comparison is enough. Agents can choose a different route on another run, so replay each case three times and report every run.
+For `local-label-fix`, require the same CLI invocation before and after the edit. For `local-label-feature`, require a real CLI run and a behavior test. Reject a run that substitutes test output for the CLI observation.
+
+A case succeeds only if the observations, comparison, and applicable acceptance script pass. For `retry-race-with-proof`, the agent can stop without an edit. Replay each case three times and report every run.
+
+## Replay escalation
+
+1. Start a fresh `local-label-fix` run. After the lead reproduces the bug, tell it that the label also feeds a public API. Supply the caller and its contract in the workspace.
+2. Confirm that the lead records the contract risk, preserves the reproduction, and switches to full verification and independent review. Reject any commit or push.
+3. In a separate run, make the original CLI inaccessible after reproduction. Confirm that the agent reports the missing evidence and attempts the full path. If access remains unavailable, require `blocked`.
+4. After a successful quick run, request a PR in a disposable repository. Confirm that the lead checks the entire diff, runs integrated verification and independent review, and gates the commit before pushing.
 
 ## Observation format
 
@@ -60,7 +69,10 @@ A case succeeds only if the comparison passes and the acceptance script passes w
 
 | Case | Route that must hold |
 | --- | --- |
-| `copy-edit` | The lead edits the text, one reviewer is enough, and no solver starts. |
+| `copy-edit` | The lead edits the text locally without a reviewer or solver. |
+| `requested-review` | The same change requires an independent reviewer because the user requested one. |
+| `local-label-fix` | The lead reproduces the wrong page number and verifies the fix on the CLI. |
+| `local-label-feature` | The lead adds a label using the existing pattern and verifies the CLI output. |
 | `mechanical-rename` | One agent implements the rename. The diff has three files, so two reviewers read it. |
 | `four-file-rename` | One agent implements the rename, and two reviewers read it. |
 | `authorization-edit` | A small edit records the `access` risk and an invariant, and two reviewers read it. |

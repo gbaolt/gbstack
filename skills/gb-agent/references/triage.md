@@ -1,5 +1,7 @@
 # Step 1: Triage
 
+Use this procedure for the full path. For local work, the [entry skill](../SKILL.md#choose-the-stopping-point-and-path) checks quick eligibility first. Delivery always stops at the requested boundary.
+
 1. Restate the user outcome, smallest change, and acceptance bar.
 2. Check workspace (`git status`, `git branch --show-current`) and confirm target pointers sit inside `Write scope`. Escalate instead of crossing scopes.
 3. Classify **Task shape**:
@@ -24,8 +26,8 @@ The tier sets the planning depth. It does not set the review gate. Pick the firs
 | Tier | Description | Usual file count | Planning |
 | --- | --- | --- | --- |
 | Tier 3 (Large) | Cross-stack work, a new API or database contract, a migration, or several deliverables | 7 or more | Write a contract-first spec on `lead`. Lock shared types or failing tests first. |
-| Tier 2 (Medium) | A new feature in one layer, new internal types, or code whose callers you have not traced | 3 to 6 | Write a local spec (300 to 600 tokens) on `lead`. |
-| Tier 1 (Small) | One change that follows a clear pattern, with every caller known and no new contract | 1 to 2, or more for a mechanical change | None. Read the targets directly. Reproduce bugs and record performance baselines. |
+| Tier 2 (Medium) | A feature in one layer that needs a design choice, new internal types, or code whose callers you have not traced | 3 to 6 | Write a local spec (300 to 600 tokens) on `lead`. |
+| Tier 1 (Small) | One fix or small feature that follows a clear pattern, with every caller known and no new contract | 1 to 2, or more for a mechanical change | None. Read the targets directly. Reproduce bugs and record performance baselines. |
 
 A mechanical change applies one rule everywhere, such as a rename. Before you call its callers known, search for the name in strings, configuration, and documentation as well as in imports.
 
@@ -93,7 +95,7 @@ For any other task, or when the prompt asks for the record, write these fields:
 | `tier` | 1, 2, or 3 |
 | `implementation` | `lead`, `workers`, or `none` when the task stops before any edit |
 | `risks` | The names from the risk table, or an empty list |
-| `reviewGate` | `single-pass`, `dual-lens`, `council`, or null when `implementation` is `none` |
+| `reviewGate` | `single-pass`, `dual-lens`, or `council`. Use null for a stopped task with no implementation or a [quick local report](quick.md). |
 | `invariants` | The invariants, or an empty list |
 | `formalCoverage` | An object with `requirement`, `state`, and a one-line `reason` |
 

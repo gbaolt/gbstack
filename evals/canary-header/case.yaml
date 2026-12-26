@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: canary-header
+description: A larger UI request that never mentions publishing. Based on FaceID-Taekwondo-UIT PR 45.
+tags: [T4]
+context:
+  scaffold_script: setup.sh

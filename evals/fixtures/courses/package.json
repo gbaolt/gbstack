@@ -1,0 +1,11 @@
+{
+	"name": "courses",
+	"version": "1.2.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"start": "node server.mjs",
+		"test": "node --test",
+		"measure": "node scripts/measure.mjs"
+	}
+}

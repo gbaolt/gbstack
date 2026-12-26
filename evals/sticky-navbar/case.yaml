@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: sticky-navbar
+description: A small header change that should stay on the quick path. Based on catchain-lite 0733687.
+tags: [T2]
+context:
+  scaffold_script: setup.sh

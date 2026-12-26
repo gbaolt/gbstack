@@ -91,7 +91,7 @@ For an isolated PR, the lead commits locally before running checks and reviews i
 
 On the full path, for a shared checkout or work that must stay uncommitted, the lead [freezes the working tree](skills/gb-agent/references/verify.md#2-freeze-the-candidate). Slow hooks that duplicate checks can also justify deferring the commit. If a hook changes the reviewed content, the lead reruns affected checks and reviews before publication.
 
-Nobody has measured yet whether this workflow is faster than the previous one. [Compare the workflows](./docs/benchmarks/compare-the-workflows.md) gives the procedure and the rules for rejecting a change.
+The [local timing tools](./docs/benchmarks/workflow-records.md) accept task definitions from a directory you supply. No speedup has been measured.
 
 ## Formal checks
 

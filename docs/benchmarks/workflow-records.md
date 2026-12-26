@@ -1,6 +1,8 @@
 # Workflow run records
 
-`scripts/workflow/record.mjs` writes run events to a local JSON Lines file. `scripts/workflow/summarize.mjs` reads that file and prints one summary for each run. `scripts/workflow/run-events.mjs` defines and validates the schema. To record a run, see [Run the workflow baseline](run-the-workflow-baseline.md).
+`scripts/workflow/record.mjs` writes run events to a local JSON Lines file. `scripts/workflow/summarize.mjs` reads that file and prints one summary for each run. `scripts/workflow/run-events.mjs` defines and validates the schema.
+
+Only `record.mjs begin` requires `--baseline-dir <dir>`. The caller supplies a directory with `tasks.json` and a `tasks/` folder. The JSON file contains `baselineRevision`, an `environment` object, and a `tasks` array. Each task has an `id` and a `taskClass`. The recorder includes both the file and the folder in the task digest.
 
 ## Run event
 
@@ -44,11 +46,11 @@ The `run` object ties the measurements to the inputs that produced them.
 | --- | --- |
 | `workflow` | `current` or `proposed` |
 | `workflowRevision` | The full commit SHA of the workflow. For `current`, it equals `baselineRevision` |
-| `taskDigest` | The digest of `tasks.json` and `tasks/`, which includes the model settings and the expected defects |
+| `taskDigest` | The digest of the supplied `tasks.json` and `tasks/` |
 | `environment` | `node`, `platform`, `arch`, and `harness` |
 | `environmentDrift` | The fields that differ from `environment` in `tasks.json` |
 
-The recorder does not observe which models the harness uses. The observer applies the settings from `tasks.json`.
+The recorder does not observe which models the harness uses.
 
 ## Summary metrics
 

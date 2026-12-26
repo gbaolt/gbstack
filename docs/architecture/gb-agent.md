@@ -81,4 +81,4 @@ If the original behavior remains inaccessible, the lead reports the task as bloc
 
 The [entry skill](../../skills/gb-agent/SKILL.md) owns delivery intent and the initial choice. The [quick path](../../skills/gb-agent/references/quick.md) contains the local procedure and Focused Verify. The lead loads the full workflow references only when the task requires them. The design adds no command, model role, or configuration key.
 
-The [workflow benchmarks](../benchmarks/compare-the-workflows.md) have no recorded results yet. A fair comparison measures local completion separately from publication. It also tracks missed defects and the cost of escalation. A faster local edit says nothing about time to merge.
+The [workflow records](../benchmarks/workflow-records.md) distinguish local work from time spent waiting for CI. A faster local edit says nothing about time to merge.

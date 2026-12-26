@@ -2,18 +2,12 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { digestPaths } from "./digest.mjs";
 import { eventIssues, readLog } from "./run-events.mjs";
 
-const BASELINE_DIR = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../tests/workflow/baseline"
-);
-
 const USAGE = `Usage:
-  record.mjs begin  --log <file> --task <id> --workflow <current|proposed> --revision <sha> --harness <name and version> [--owner <name>] [--at <time>]
+  record.mjs begin  --baseline-dir <dir> --log <file> --task <id> --workflow <current|proposed> --revision <sha> --harness <name and version> [--owner <name>] [--at <time>]
   record.mjs start  --log <file> --run <runId> --kind <phase|agent|check|human-wait|ci-wait> --phase <phase> --owner <name> [--attempt <n>] [--at <time>]
                     For --kind check, add: --check-id <id> --revision <sha> --input-digest <digest> --command <command>
   record.mjs end    --log <file> --span <spanId> --outcome <outcome> [--evidence <path>] [--reason <text>] [--at <time>]
@@ -56,12 +50,11 @@ function append(logPath, event) {
 function begin(args) {
   const options = parseOptions(
     args,
-    ["log", "task", "workflow", "revision", "harness"],
+    ["baseline-dir", "log", "task", "workflow", "revision", "harness"],
     ["owner", "at"]
   );
-  const manifest = JSON.parse(
-    fs.readFileSync(path.join(BASELINE_DIR, "tasks.json"), "utf8")
-  );
+  const baselineDir = path.resolve(options["baseline-dir"]);
+  const manifest = JSON.parse(fs.readFileSync(path.join(baselineDir, "tasks.json"), "utf8"));
   const task = manifest.tasks.find(({ id }) => id === options.task);
   if (!task) {
     throw new Error(
@@ -92,7 +85,7 @@ function begin(args) {
     run: {
       workflow: options.workflow,
       workflowRevision: options.revision,
-      taskDigest: digestPaths(BASELINE_DIR, ["tasks.json", "tasks"]),
+      taskDigest: digestPaths(baselineDir, ["tasks.json", "tasks"]),
       environment,
       environmentDrift: Object.keys(manifest.environment).filter(
         (field) => manifest.environment[field] !== environment[field]

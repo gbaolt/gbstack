@@ -1,7 +1,0 @@
-{
-  "producer": "orders-api",
-  "consumer": "orders-client",
-  "contractRevision": 2,
-  "acceptanceChecks": ["contract.json has contractRevision 2"],
-  "state": "blocked"
-}

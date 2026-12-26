@@ -23,13 +23,13 @@ The lead first checks the request, workspace, affected code, callers, and applic
 The quick path requires all of the following conditions.
 
 - The lead owns one local change with a clear expected result. No design choice remains open.
-- The change meets Tier 1 criteria. No [risk category](../../skills/gb-agent/references/triage.md#assess-the-risk) applies.
+- The change meets Tier 1 criteria. No [risk category](../../skills/gb-agent/references/triage.md#assess-the-risk) applies. For this check, a one-off header, sidebar, or layout is not shared UI, even if it appears on many pages. Design tokens, global styles, and components that several features reuse are.
 - The change stays below the [live UI review threshold](../../skills/gb-review/SKILL.md#5-run-the-ui-reviewer-when-the-change-crosses-the-ui-bar).
 - No formal check applies to the changed code or affected dependencies. No proof is required.
 - For a behavior change, the lead can exercise the affected behavior directly. For a bug, the reproduction isolates one cause in one subsystem.
 - The request and repository rules allow local work without independent review.
 
-The initial size limit is two implementation files and 100 changed lines. Dedicated regression tests count toward the line limit only. The exception keeps the lead from choosing between adding a test and staying on the quick path. The [publication review rules](../../skills/gb-agent/references/triage.md#select-the-review-gate) still count every file.
+The quick path has no file or line limit. The lead makes the smallest change that meets the request and judges the scope by what the change affects. A fixed limit would send a simple fix to the full path because it touches several files or adds a thorough test. The [publication review rules](../../skills/gb-agent/references/triage.md#select-the-review-gate) still count files and lines.
 
 The lead checks eligibility again against the actual diff, including new files. Unknown risk, callers, or coverage require the full path. The word "quick" expresses a preference. It cannot override a required check.
 
@@ -41,7 +41,7 @@ The lead edits the code directly and runs **Focused Verify**. For a bug, evidenc
 | --- | --- |
 | Bug fix | The same steps fail before the edit and pass afterward on the original surface under the same relevant settings. The lead adds a regression test when a focused test is practical. |
 | Small feature | The lead exercises the real user path, confirms the observable result, and tests the new behavior. |
-| UI change | The lead also captures each affected state and records the screenshot paths. |
+| UI change | The lead also captures each affected state and records the screenshot paths. For a header, sidebar, or layout that appears on several pages, it checks at least two of them. |
 | Wording that no code reads | The lead inspects the rendered or source text as appropriate and runs relevant document checks. |
 
 For code changes, the lead also runs targeted tests and applicable static checks for the affected package. It inspects the complete task diff for unintended changes. A passing unit test alone cannot establish that a user can complete the task.

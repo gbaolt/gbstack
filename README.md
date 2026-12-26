@@ -83,7 +83,7 @@ Ask `/instruction <question>` for detailed rules, model checks, or troubleshooti
 
 Solo `/gb-agent` requests leave edits uncommitted by default. Ask for a commit, a push, or a PR to change where the agent stops. A request for thorough review keeps the same delivery limit.
 
-The [quick path](./skills/gb-agent/references/quick.md) applies to small local changes with known callers and no identified risk. Focused Verify exercises the real behavior and runs scoped checks without independent review. If evidence is missing or the scope grows beyond the limits, the lead switches to the [full path](./skills/gb-agent/SKILL.md#full-path). Push and PR requests always use the full path.
+The [quick path](./skills/gb-agent/references/quick.md) applies to small local changes with known callers and no identified risk. Focused Verify exercises the real behavior and runs scoped checks without independent review. If evidence is missing or the task outgrows one small change, the lead switches to the [full path](./skills/gb-agent/SKILL.md#full-path). Push and PR requests always use the full path.
 
 `/gb-agent` sizes the implementation and assesses the risk separately. The size decides how much to plan. The review gate comes from the actual diff, so a one-line change to an authorization rule still gets two reviewers. A plan or a prompt can raise the gate but cannot lower it.
 

@@ -34,9 +34,9 @@ A spawned agent may share its checkout with sibling subagents. Edit and verify o
 
 ### 1. Load config and boundaries
 
-Resolve roles from the first source present: prompt role table, a preset named in the prompt, `<repo>/.agents/gbstack-agents.md`, the gbstack block in your instructions, or your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, `~/.gemini/`). Defaults: `lead` = `claudeAgent/claude-opus-5-5 @medium`; `bug-fix`, `ui-review` = `antigravity/gemini-4-neon @medium`; `perf-issue` = `antigravity/gemini-4-neon @high`; `frontend`, `backend`, `implementer`, `research`, `verifiers`, `code-review` = `inherit-parent`.
+Resolve roles from the first source present: prompt role table, a preset named in the prompt, `<repo>/.agents/gbstack-agents.md`, the gbstack block in your instructions, or your harness's `gbstack/gbstack-agents.md` (`~/.claude/`, `$CODEX_HOME/` or `~/.codex/`, `~/.gemini/`). If a source leaves a role unset, use the next source. If no source sets it, fill it from `max-quality` in [`references/model-presets.md`](references/model-presets.md).
 
-When the prompt names a preset (for example "run in token-efficient preset" or "use max-quality preset"), read that heading from `<repo>/.agents/gbstack-presets.md`, then your harness's `gbstack/gbstack-presets.md`. If no presets file has it, resolve `max-quality` from the built-in defaults or `token-efficient` from `orchestrator_capabilities` (strong models for `lead`, `code-review`, `ui-review`; `inherit-parent` for `verifiers`; fast worker models at `high` effort for `frontend`, `backend`, `implementer`, `research`), and note that `/setup-gbstack` saves reusable presets.
+When the prompt names a preset (for example "run in token-efficient preset"), read [`references/model-presets.md`](references/model-presets.md) and build its role table from the live catalog. Mention that `/setup-gbstack` can save the result as the role config.
 
 Unavailable non-review roles fall back to `inherit-parent` (note in report). `code-review` and `ui-review` never fall back; `gb-review` escalates instead.
 

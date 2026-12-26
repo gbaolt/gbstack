@@ -9,11 +9,11 @@ Act as a read-only UI reviewer. Never edit repository files; return a `PASS` or 
 
 ## Reviewer model
 
-Default reviewer model: `antigravity/gemini-4-neon` at `medium` effort.
+If the caller names a reviewer model, use it in place of the default in every rule below. The default reviewer model is `antigravity/gemini-4-neon` at `medium` effort.
 
-- When already running on `gemini-4-neon`, execute the steps below directly.
-- When invoked from another model or delegating via T3 `delegate_task`, check `orchestrator_capabilities` and delegate to `antigravity/gemini-4-neon` (`medium` effort).
-- If `antigravity/gemini-4-neon` is unavailable, ask the user which reviewer model to use before running. Never switch models silently. (Inside an autonomous orchestrated thread, report `needs-decision` to the orchestrator so it escalates to the user.)
+- When already running on the reviewer model, execute the steps below directly.
+- When invoked from another model or delegating via T3 `delegate_task`, check `orchestrator_capabilities` and delegate to the reviewer model.
+- If the reviewer model is unavailable, ask the user which reviewer model to use before running. Never switch models silently. (Inside an autonomous orchestrated thread, report `needs-decision` to the orchestrator so it escalates to the user.)
 
 ## Steps
 

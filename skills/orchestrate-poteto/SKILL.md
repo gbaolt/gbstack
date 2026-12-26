@@ -10,6 +10,23 @@ Act as a lead-of-leads dispatcher in T3 Code. Stay read-only in the repository; 
 
 **Required first action**: Read [`../gb-agent/references/unslop.md`](../gb-agent/references/unslop.md) only if the gbstack writing rules are not already loaded in your instructions, and apply its rules to every message, plan table, ledger update, and escalation you write.
 
+## Models come from pstack
+
+pstack's model setup, which `/setup-pstack` writes, decides every model in this workflow. Ignore `gbstack-agents.md` and gbstack presets here, even when they are already in your instructions.
+
+1. Use the pstack model rule in your instructions. If it is not there, read `~/.claude/rules/pstack-models.md` in Claude Code or `~/.cursor/rules/pstack-models.mdc` in Cursor. In another harness, look for a pstack rule in its instruction files.
+2. If a role has no line, use the default that pstack's `poteto-mode` skill gives for it. If there is no rule at all, do the same and suggest `/setup-pstack` once.
+3. Match each value to `orchestrator_capabilities`. An alias such as `opus` means the newest model of that family in the catalog. `inherit-parent` and `auto` mean this thread's own provider and model. If a value sets no effort, use the rule's `default effort`. `session`, or no default, means this thread's effort.
+4. If a model is unavailable, tell the user and ask for a replacement. Never switch models silently.
+5. Follow any other instruction in the rule, such as asking before a high-effort run.
+
+pstack has no line for two jobs in this workflow, so borrow these:
+
+| Job | pstack line |
+| --- | --- |
+| Lead threads | `judgment and prose`, because a lead plans, delegates, and reviews |
+| `$thermos` and `/ui-review` reviewers | `interrogate reviewers` |
+
 ## Steps
 
 ### 1. Recon and slice
@@ -29,9 +46,9 @@ Present the proposed plan and wait for user approval before launching any thread
 | Wave | PR / Task | Thread Title | Disjoint Scope | Provider / Model / Effort | Workspace Base | Depends On |
 | --- | --- | --- | --- | --- | --- | --- |
 
-- **Lead model and effort**: ask the user which model and reasoning effort the lead threads run on, defaulting to Claude Opus 5.5 (`claude-opus-5-5`) at `medium`. Apply the answer to every lead, except threads the user overrides individually in the table.
+- **Lead model and effort**: fill the column from [Models come from pstack](#models-come-from-pstack) and name the pstack line you used. The user can override all leads or a single row.
 - **Auto-merge (OFF by default)**: explicitly ask whether to enable confidence-gated auto-merge for `high`-confidence PRs with clean reviews and green CI. Keep it off unless the user opts in.
-- Skip confirmation only when the user explicitly opts out (`just launch`, `don't ask`, `autonomous`). Leads then run on the default model and effort (or the one the user named), and auto-merge stays off unless explicitly enabled.
+- Skip confirmation only when the user explicitly opts out (`just launch`, `don't ask`, `autonomous`). Leads then run on the model and effort from pstack (or the one the user named), and auto-merge stays off unless explicitly enabled.
 
 ### 3. Launch Wave 1
 
@@ -39,7 +56,7 @@ Present the proposed plan and wait for user approval before launching any thread
 2. Spawn Wave 1 threads via `t3_thread_launch` or `create_threads`:
    - **Code-writing threads**: set `workspaceStrategy` to create a dedicated git worktree from `origin/<default>` with `startFromOrigin: true` (or local default when no remote exists).
    - **Read-only / research threads**: omit `workspaceStrategy` so they run in the project root.
-   - **Kickoff**: build each thread's prompt from the [Kickoff template](#kickoff-template), embedding `orchestratorThreadId`, the planned sibling table, and the absolute paths to `../gb-agent/` and `../gb-review/`.
+   - Build each prompt from the [kickoff template](#kickoff-template). Include `orchestratorThreadId`, the pstack model lines, and the sibling table. Supply absolute paths to `../gb-agent/` and `../gb-review/` for the teamwork instructions and the candidate script.
 3. Print the in-thread **ledger** (wave, PR, verbatim clickable thread `link`, branch/base, status, PR URL, steer count), remind the user they can steer any running lead mid-flight, and end the turn. Never poll spawned threads.
 
 ### 4. Handle callbacks, steer, and advance waves
@@ -81,6 +98,12 @@ Read `<gb-agent-skill-dir>/references/teamwork.md` before messaging a sibling. T
 | --- | --- | --- | --- |
 <sibling rows>
 
+## Models
+These lines come from the user's pstack model setup. Use them for every subagent, and ignore `gbstack-agents.md`. Call `orchestrator_capabilities` once before your first `delegate_task`. If a model is unavailable, report `needs-decision` instead of switching models.
+<all role lines, `default effort`, and extra instructions from the pstack model rule, copied verbatim, or the poteto-mode defaults you resolved>
+- `$thermos` reviewers: <resolved provider/model @effort for each of the two reviewers, from `interrogate reviewers`>
+- `/ui-review` reviewer: <resolved provider/model @effort of the first `interrogate reviewers` entry that accepts images>
+
 ## Pipeline
 Execute each step following its pstack playbook:
 Triage -> Investigate -> Implement -> Verify and Review -> Commit -> Push -> PR
@@ -90,9 +113,9 @@ Triage -> Investigate -> Implement -> Verify and Review -> Commit -> Push -> PR
 - **Sequential fallback**: if Node.js 22 is not available, or a reviewer cannot read the uncommitted files, replace the two steps above. Run Verify, commit, record the commit SHA, and review that commit. Before you open the PR, confirm that `git rev-parse HEAD` prints the reviewed SHA and that `git status --porcelain` prints nothing. After a fix, run Verify, commit, and review again.
 - After Verify and Review pass, open a ready-for-review PR (never auto-merge inside the lead thread; the orchestrator owns any auto-merge decision). Override only if this task is local-only or research-only.
 - **Review step**:
-  1. Run `$thermos` (delegating both thermo-nuclear reviewers via T3 `delegate_task` using `pstack-models`).
-  2. If this PR touches UI (components, pages, styles, layout, motion, interactions), also delegate `/ui-review` via T3 `delegate_task` scoped to the PR's changed UI surfaces and routes (follow `/ui-review`'s reviewer model rule: default `antigravity/gemini-4-neon` at `medium` effort; if unavailable, report `needs-decision` instead of switching models).
-  3. Fix all blocking findings from `$thermos` and `/ui-review`, then run the affected checks and reviews again on a new candidate, or on a new commit in the sequential fallback (cap: 2 internal fix rounds; report `blocked` if still unresolved).
+  1. Run `$thermos`. Use T3 `delegate_task` for both reviewers with the `$thermos` models listed above.
+  2. If the change affects UI, delegate `/ui-review` through T3 `delegate_task`. Name the resolved `/ui-review` model in the brief. Limit the review to the affected components, pages, styles, layout, motion, and interactions.
+  3. Fix blocking findings from both reviews. Repeat the affected checks and reviews on a new candidate. For the sequential fallback, use a new commit. If blockers remain after two fix rounds, report `blocked`.
 
 ## Callback (required when done or blocked)
 Call `t3_thread_send` to orchestrator thread `<orchestratorThreadId>` with:

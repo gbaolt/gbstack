@@ -16,7 +16,15 @@ If you own only Implement and Verify in a checkout that you share with sibling w
 
 ## 2. Freeze the candidate
 
-Run `node <gbstack skills>/gb-review/scripts/candidate.mjs freeze` and keep its `tree`, `revision`, and `inputDigest`. Do not edit the checkout until every check and review has ended. An edit makes the results stale.
+Choose the candidate before you start any review.
+
+- For an isolated PR, [commit locally](pr.md#local-commit) on the feature branch. Let hooks finish. Inspect any changes they made before you freeze the result. Keep the commit local.
+- Keep edits uncommitted if you lack commit authority, the user wants uncommitted work, or the checkout is shared. Use the same path for local-only work unless the user requested a commit. You can also defer the commit when slow hooks duplicate integrated checks. Wait for all writers to finish before you freeze a shared checkout.
+- If you already have a clean commit for the change, use that commit. Never create an empty commit to start a review.
+
+If Node.js 22 or later is unavailable, follow [the manual steps](#work-without-nodejs) instead of running the candidate script.
+
+Run `node <gbstack skills>/gb-review/scripts/candidate.mjs freeze` and keep its `tree`, `revision`, and `inputDigest`. For a committed candidate, confirm that `revision` matches `HEAD` and `tree` matches `git rev-parse HEAD^{tree}`. Keep generated files outside the checkout. Do not edit the checkout until every check and review ends.
 
 ## 3. Match formal coverage
 
@@ -26,7 +34,7 @@ Use the `formalCoverage` field of the routing record as a starting point. If the
 2. Compare the list with `sourcePaths` in every `.agents/skills/*/coverage.json`. Compare the covered files with `syncCommit` too, because an older commit can also have changed them.
 3. Look for changes outside those paths that can break a covered property. Examples are a function that a covered file calls, a new writer of the same state, and a dependency version in the lockfile.
 4. For each active record that matches, add its command as a `formal:<area>` check and list it in `required`. Set `state` to `covered` if one of these records has the method `model`, `bounded-code`, or `code-proof`. If the only matches are `generated-tests`, set `state` to `gap`, because they are not proofs. If nothing matches, record the reason. Do not install or start a solver for an unrelated change.
-5. If the check reports `stale`, compare the changed code with the trace table in that skill. Follow [`maintain-formal-verify`](../../maintain-formal-verify/SKILL.md) to update the coverage. `syncCommit` must name a commit that contains the covered code, so commit that code on your feature branch first, and do not push it yet. Then freeze a new candidate. Never advance `syncCommit` only to clear the result.
+5. If a check reports `stale`, wait for the other lanes to finish. Compare the code with the trace table. Use [maintain-formal-verify](../../maintain-formal-verify/SKILL.md) to reconcile the coverage. Set `syncCommit` only to a commit that contains the covered code. If the code needs a commit and you cannot commit it, report `blocked`. Preserve that commit when you update the coverage. Restart at step 1 after any change.
 
 If `requirement` is `required`, report `blocked` until a check that uses a proof method passes. A draft check and a generated test are not proofs. If no active proof check covers the property, do not start Review. If one does, run it together with the reviews in step 5.
 
@@ -63,26 +71,26 @@ Run the check again if its `inputDigest` is null, if you do not know one of thes
 
 ### Use the sequential workflow
 
-If a reviewer cannot read the uncommitted candidate, for example from another machine or a separate clone, or if the user asks for sequential execution, do these steps in order.
+Use this sequence when the user requests it or a reviewer cannot access the frozen candidate.
 
-1. Run every check and fix the failures.
-2. Commit. If the reviewer needs the branch and the task is not local-only, push the feature branch, but do not open a ready PR. Never push a local-only task. If no reviewer can read the local commit, return `review-pending`.
-3. Run the reviews on that commit.
-4. Run the delivery gate, and then open the PR.
+1. Run the checks and fix failures. If you own Commit and need a new commit for reviewer access, follow the [local commit rules](pr.md#local-commit). If hooks change the tree, freeze it again and repeat affected checks.
+2. Give reviewers the exact commit or frozen tree. If they need a remote branch before the gate passes, require explicit permission for that push. Never push local-only work. If access is unavailable, return `review-pending`.
+3. Run the reviews. Apply the [fix loop](review.md#2-fix-loop-and-gate) in the same order.
+4. Run the delivery gate before publication.
 
 ### Work without Node.js
 
 `candidate.mjs` needs Node.js 22 or later. Without it, follow the sequential workflow and replace the script as follows:
 
-1. Commit before you run the checks. Confirm that `git status --porcelain --untracked-files=all` prints nothing, and record `git rev-parse HEAD^{tree}` as the candidate.
-2. Run the checks one after another, and do not reuse worker results.
-3. In place of the gate, confirm that the status is still empty and that the tree SHA is the same. Then confirm that every check in the [required table](../../gb-review/references/candidate.md#check-manifest) has the outcome `pass` and an evidence file for that tree.
+1. Use a clean local commit. If you cannot commit the edits, report `blocked`. Record the head SHA. Confirm that `git status --porcelain --untracked-files=all` prints nothing, and record `git rev-parse HEAD^{tree}` as the candidate.
+2. Apply steps 3 and 4 to the committed tree. Run the checks and reviews in sequence without reusing worker results.
+3. In place of the gate, confirm that the status is still empty and both the head and tree SHAs match. Then confirm that every check in the [required table](../../gb-review/references/candidate.md#check-manifest) has the outcome `pass` and an evidence file for that tree.
 
 If you cannot confirm one of these facts, report `blocked`.
 
 ## 6. Run the delivery gate
 
-Run `candidate.mjs gate <manifest>` after every check and review has ended. It computes the candidate again and lists a blocker for each result that is missing, failed, or stale.
+After all checks and reviews end, run `candidate.mjs gate --committed <manifest>` for a local commit. For uncommitted edits, run `candidate.mjs gate <manifest>`. It computes the candidate again and lists a blocker for each result that is missing, failed, or stale.
 
 Only `pass` satisfies a required check. If the user tells you to skip one, the gate still reports it. Follow the user, and name the skipped check in the report and the PR. Do not change its outcome.
 

@@ -250,8 +250,16 @@ test("an install with only the skills can dispatch and gate, but cannot reuse a 
   assert.match(blockers[0].reason, /cannot compute its input digest/);
 });
 
-test("a poteto lead reviews before it opens the PR and knows that no ledger exists", () => {
+test("isolated PRs default to a local commit before parallel checks and reviews", () => {
+  const pipeline = read("skills/gb-agent/SKILL.md");
+  assert.match(pipeline, /commit locally by default.*Verify.*\s+5\. Review the same candidate while Verify runs/);
+  const kickoff = read("skills/orchestrate/SKILL.md").split("## Kickoff template")[1];
+  assert.match(kickoff, /Commit locally by default/);
+  assert.match(kickoff, /before pushing the completed change/);
+});
+
+test("a poteto lead commits locally before review and keeps no dependency ledger", () => {
   const kickoff = read("skills/orchestrate-poteto/SKILL.md").split("## Kickoff template")[1];
-  assert.match(kickoff, /Verify and Review -> Commit -> Push -> PR$/m);
+  assert.match(kickoff, /Local commit -> Verify and Review -> Push -> PR$/m);
   assert.match(kickoff, /keeps no dependency ledger/);
 });

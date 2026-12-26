@@ -1,23 +1,24 @@
-# Step 6: Commit, Push, and PR
+# Step 6: Confirm the commit and publish the PR
 
-Skip Push and PR when your prompt marks the task local-only.
+For an isolated PR, use the local commit instructions during [candidate preparation](verify.md#2-freeze-the-candidate). Wait for the [delivery gate](verify.md#6-run-the-delivery-gate) before publication. Never push local-only work.
 
-Start this step only when the [delivery gate](verify.md#6-run-the-delivery-gate) reports `ready`. Three cases need a commit before the gate:
-
-- The [sequential workflow](verify.md#use-the-sequential-workflow).
-- An update to [stale formal coverage](verify.md#3-match-formal-coverage).
-- An early [contract publication](teamwork.md#publish-a-contract), when another task consumes your contract. Commit only the types, the fixtures, and the contract checks. Push that commit only if a consumer runs on another machine.
-
-In every case, open the PR only after the gate reports `ready` for the complete change. A published contract is not a delivery. Its files are part of the final candidate, so the checks and the reviews cover them again.
-
-## 1. Commit
+## Local commit
 
 1. Confirm you are on a feature branch, never the default branch. Create a feature branch first if needed.
 2. Inspect `git status` and `git diff` to ensure no stray files, temporary artifacts, secrets, or unrelated edits are staged.
 3. Stage only files inside this PR's write scope.
 4. Write concise, declarative commit messages explaining **why** the change exists and what changed (follow the repo's commit convention if one exists).
-5. Confirm `git status` is clean after committing.
-6. Run the delivery gate again with `--committed`. It confirms that the committed tree matches the candidate that passed. If a commit hook changed a file or the commit left one out, the gate reports a blocker. Return to [the fix loop](review.md#2-fix-loop-and-gate) with the new tree.
+5. Commit locally. For fixes, prefer a new commit. Amend only your own unpublished commit if no contract, `syncCommit`, or other consumer references it.
+6. Confirm that `git status --porcelain --untracked-files=all` prints nothing. If a hook leaves edits, inspect them and resolve the discrepancy before proceeding.
+
+For [early contract publication](teamwork.md#publish-a-contract), commit only the types, fixtures, and contract checks. Push that commit only if a consumer runs on another machine. Include it in the final review.
+
+## 1. Confirm the commit
+
+1. Require `ready` for the complete change. If the candidate already has a commit, keep it. Otherwise, follow [Local commit](#local-commit) now if you own Commit. If you lack that authority, return the reviewed tree to the owner without publishing.
+2. For a deferred commit, run `candidate.mjs gate --committed <manifest>` on the result. For a commit that passed this gate during Verify, confirm that the head SHA has not moved and the checkout remains clean. Without Node.js, use the [manual gate](verify.md#work-without-nodejs).
+3. If the committed tree differs from the reviewed tree, return to the [fix loop](review.md#2-fix-loop-and-gate). Never publish a different head without confirming its gate.
+4. Stop here for local-only work. Open a PR only after the complete change passes. This rule also applies to drafts.
 
 ## 2. Push
 

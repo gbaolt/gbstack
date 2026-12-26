@@ -8,7 +8,7 @@ Run this step at the same time as the checks in [`verify.md`](verify.md), on the
 2. Select the review gate from the actual diff with the rules in [`gb-review`](../../gb-review/SKILL.md#3-pick-the-review-gate). Compare it with `reviewGate` in the routing record and with the `Review gate` in your prompt. Use the strictest of the three. The size tier never lowers it.
 3. Add the reviews to the check manifest before you compute the lanes. The gate names them, and `review:ui` is always present. If the change crosses the UI bar, add `review:ui` to `required`. Otherwise, record `review:ui` as `not-applicable` with the reason.
 4. Read [`../../gb-review/SKILL.md`](../../gb-review/SKILL.md) and pass:
-   - The review gate, the base commit, and the candidate `tree`.
+   - The review gate, the base commit, and the candidate `tree`. For a committed candidate, include its exact head SHA. Reviewers can use a clean worktree at that commit.
    - The locked spec or PR plan slice, if one exists, and the invariants from the routing record.
    - For a UI review, the routes, the steps that reproduce each affected state, the screenshots, and the resources that other checks use.
 5. If `gb-review` returns `review-pending` or `needs-decision`, report that status with `branch`, `head` SHA, `tree`, and the Verify results (escalate on `needs-decision`).
@@ -19,7 +19,7 @@ Run this step at the same time as the checks in [`verify.md`](verify.md), on the
 1. Wait for every running check and review to end. An edit while one still runs makes its result stale.
 2. Combine the findings and the check failures. Merge duplicates, and plan all the fixes before the first edit.
 3. Fix every blocking finding (apply 1 to 2 file fixes directly in the lead; spawn a fresh subagent only for broad reworks).
-4. Check the diff, freeze a new candidate, and [match formal coverage](verify.md#3-match-formal-coverage) again. Update `required`. Every earlier result is now stale, except for a check whose `inputs` still match and a review that you carry forward as item 6 describes.
+4. Check the diff and repeat [candidate preparation](verify.md#2-freeze-the-candidate), including the local commit when applicable. Then [match formal coverage](verify.md#3-match-formal-coverage) again. Update `required`. Every earlier result is now stale, except for a check whose `inputs` still match and a review that you carry forward as item 6 describes.
 5. Run the stale checks again. Also run a formal check again if the fix changes code that its covered files call. Always run `verify:integrated` again.
 6. Run `gb-review` again at the same time. On Round 2, pass `Review range: <round 1 tree> <new tree>` and the round 1 findings, so reviewers check only the fix. Then choose the reviewers:
    - If the fix stays inside the files of the original findings, also pass `Re-review lens: <blocking lens>`. Carry the other lens forward with [`carry`](../../gb-review/references/candidate.md#carry-a-review-forward).

@@ -105,17 +105,19 @@ These lines come from the user's pstack model setup. Use them for every subagent
 - `/ui-review` reviewer: <resolved provider/model @effort of the first `interrogate reviewers` entry that accepts images>
 
 ## Pipeline
-Execute each step following its pstack playbook:
-Triage -> Investigate -> Implement -> Verify and Review -> Commit -> Push -> PR
+Use the pstack playbooks in this order for an isolated PR.
 
-- **Candidate**: after Implement, run `node <gb-review-skill-dir>/scripts/candidate.mjs freeze` and keep its `tree`. Run Verify and Review at the same time on that tree, and do not edit the checkout until both end. Give each reviewer the base commit, the `tree`, and the command `git diff <base commit> <tree>`.
-- **Before the PR**: run `freeze` again after the last check and review. If the `tree` changed, run the affected checks and reviews again. After the commit, confirm that `git rev-parse HEAD^{tree}` prints the same `tree`.
-- **Sequential fallback**: if Node.js 22 is not available, or a reviewer cannot read the uncommitted files, replace the two steps above. Run Verify, commit, record the commit SHA, and review that commit. Before you open the PR, confirm that `git rev-parse HEAD` prints the reviewed SHA and that `git status --porcelain` prints nothing. After a fix, run Verify, commit, and review again.
+Triage -> Investigate -> Implement -> Local commit -> Verify and Review -> Push -> PR
+
+- Inspect the diff for scope, secrets, and stray files. Commit locally on the feature branch. Let hooks finish and confirm the checkout is clean. For shared or uncommitted work and slow duplicate hooks, use the exceptions in `<gb-agent-skill-dir>/references/verify.md`.
+- Run `node <gb-review-skill-dir>/scripts/candidate.mjs freeze`. Give each reviewer the base commit, the candidate tree, and the candidate commit SHA when available. Run Verify and Review together without editing the checkout.
+- After both finish, freeze again. If you deferred a required commit, commit the reviewed files before publication. Confirm that the checkout is clean and `git rev-parse HEAD^{tree}` matches the reviewed tree. If the content changed, repeat the affected checks and reviews on the new candidate.
+- Without Node.js 22, use a clean local commit. Record its SHA, run Verify, then review that commit. Confirm the head and clean status again before publication. If reviewers cannot access the candidate, report `review-pending` instead of opening a PR.
 - After Verify and Review pass, open a ready-for-review PR (never auto-merge inside the lead thread; the orchestrator owns any auto-merge decision). Override only if this task is local-only or research-only.
 - **Review step**:
   1. Run `$thermos`. Use T3 `delegate_task` for both reviewers with the `$thermos` models listed above.
   2. If the change affects UI, delegate `/ui-review` through T3 `delegate_task`. Name the resolved `/ui-review` model in the brief. Limit the review to the affected components, pages, styles, layout, motion, and interactions.
-  3. Fix blocking findings from both reviews. Repeat the affected checks and reviews on a new candidate. For the sequential fallback, use a new commit. If blockers remain after two fix rounds, report `blocked`.
+  3. Fix blocking findings from both reviews. Repeat candidate preparation, including the local commit when applicable. Rerun the affected checks and reviews. If blockers remain after two fix rounds, report `blocked`.
 
 ## Callback (required when done or blocked)
 Call `t3_thread_send` to orchestrator thread `<orchestratorThreadId>` with:

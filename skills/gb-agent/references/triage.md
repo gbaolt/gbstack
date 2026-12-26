@@ -6,7 +6,7 @@
 
 | Shape | Phases | Done when |
 | --- | --- | --- |
-| Feature | Triage, Plan (Tier 2/3), Implement, Verify, PR, Review | Real path (CLI, API, or UI) works end to end. |
+| Feature | Triage, Plan for Tier 2 or 3, Implement, local commit by default, Verify and Review together, Push, PR | Real path (CLI, API, or UI) works end to end. |
 | Bug fix | All; reproduce before Implement | Reproduction fails before fix and passes after. |
 | Perf issue | All; baseline first. Recommend `/neon-performance-tuning` if cutting wire bytes by 50%+. | Same command proves gain with no regressions. |
 | Refactor | All; same checks before and after | All prior checks pass; behavior unchanged. |

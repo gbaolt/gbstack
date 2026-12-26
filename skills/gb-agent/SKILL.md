@@ -47,9 +47,9 @@ Read each phase's reference right before running it:
 1. Triage -> [`references/triage.md`](references/triage.md)
 2. Investigate and Plan -> [`references/plan.md`](references/plan.md) (skip planning on Tier 1 or `Plan detail: detailed`; stop here for `Plan` and `Research only`)
 3. Implement -> [`references/implement.md`](references/implement.md)
-4. Check the diff, freeze the candidate, and Verify -> [`references/verify.md`](references/verify.md)
+4. Check the diff, commit locally by default, freeze the candidate, and Verify -> [`references/verify.md`](references/verify.md)
 5. Review the same candidate while Verify runs -> [`references/review.md`](references/review.md)
-6. Commit, Push, and PR -> [`references/pr.md`](references/pr.md) (skip Push and PR if local-only)
+6. Confirm the commit, push, and open the PR -> [`references/pr.md`](references/pr.md) (skip Push and PR if local-only)
 
 Read `verify.md` and `review.md` together, because Verify and Review run at the same time. Start step 6 only after the delivery gate in `verify.md` reports `ready`. If you do not own Review, stop after Verify and return `review-pending`.
 

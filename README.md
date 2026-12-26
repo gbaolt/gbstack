@@ -82,7 +82,9 @@ Ask `/instruction <question>` for detailed rules, model checks, or troubleshooti
 
 `/gb-agent` sizes the implementation and assesses the risk separately. The size decides how much to plan. The review gate comes from the actual diff, so a one-line change to an authorization rule still gets two reviewers. A plan or a prompt can raise the gate but cannot lower it.
 
-Checks and reviews run at the same time on one frozen copy of the change. An edit makes the affected results stale. The PR opens only after every required check and review passes on the current content.
+For an isolated PR, the lead commits locally before running checks and reviews in parallel. Reviewers inspect the same commit that the checks cover. The lead pushes the completed change and opens the PR only after the delivery gate passes.
+
+For a shared checkout or work that must stay uncommitted, the lead [freezes the working tree](skills/gb-agent/references/verify.md#2-freeze-the-candidate). Slow hooks that duplicate checks can also justify deferring the commit. If a hook changes the reviewed content, the lead reruns affected checks and reviews before publication.
 
 Nobody has measured yet whether this workflow is faster than the previous one. [Compare the workflows](./docs/benchmarks/compare-the-workflows.md) gives the procedure and the rules for rejecting a change.
 

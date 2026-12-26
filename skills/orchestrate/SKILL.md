@@ -109,7 +109,7 @@ Use these models when delegating subagent work (call `orchestrator_capabilities`
 <role table resolved in step 1: lead, frontend, backend, implementer, bug-fix, perf-issue, research, verifiers, code-review, ui-review>
 
 ## Delivery & Callback (required when done or blocked)
-Run Verify and Review at the same time on one frozen candidate, then Commit, Push, and PR. If a required proof is missing, report `blocked` before Review. Open a ready-for-review PR (the orchestrator owns any auto-merge decision). Override only if this task is local-only or research-only.
+Commit locally by default. Follow the candidate rules in `<gb-agent-skill-dir>/references/verify.md` for exceptions. Run Verify and Review together on the frozen candidate. Wait for the committed gate before pushing the completed change. If a required proof is missing, report `blocked` before Review. Open a ready-for-review PR (the orchestrator owns any auto-merge decision). Override only if this task is local-only or research-only.
 
 If you are a producer, publish your contract early as `teamwork.md` describes.
 

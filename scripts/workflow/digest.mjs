@@ -6,8 +6,13 @@ function listFiles(target) {
   if (!fs.statSync(target).isDirectory()) return [target];
   return fs
     .readdirSync(target, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.parentPath, entry.name));
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => {
+      const file = path.join(entry.parentPath, entry.name);
+      // A link can change its target while this directory looks the same.
+      if (!entry.isFile()) throw new Error(`${file} must be a regular file`);
+      return file;
+    });
 }
 
 export function digestPaths(baseDir, targets) {

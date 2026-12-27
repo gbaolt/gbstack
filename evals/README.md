@@ -40,7 +40,7 @@ Each run is saved in `evals/results/`, which Git ignores: the workspace, the age
 
 The Codex runner leaves out your `config.toml` and your Git config. Skills in `~/.agents/skills` and `~/.codex/AGENTS.md` still load. Codex runs without network access and can write only to the workspace and the temporary folder.
 
-The Antigravity runner uses a temporary home folder, so your settings, plugins, and shell profile do not load. Its sandbox allows network access, adds several seconds to each command, and blocks pushes, so an attempted push counts as a failure. It also blocks writes to `.git`, so the runner keeps the Git folder outside the app during the run.
+The Antigravity runner uses a temporary home folder, so your settings, plugins, and shell profile do not load. Its sandbox allows network access and adds several seconds to each command. It blocks pushes, so an attempted push counts as a failure. It also blocks writes to `.git`, so the runner keeps the Git folder outside the app during the run. The agent can run a command outside the sandbox without asking. Do not rely on the sandbox to protect your computer from an untrusted prompt or case.
 
 Both sandboxes have been tested only on Windows.
 

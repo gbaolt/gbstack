@@ -23,7 +23,8 @@ Send a targeted `t3_thread_send` steer to affected running leads whenever:
 | `contract-ready` | Launch or resume the consumers that the ledger lists. The producer continues its own work. |
 | `done`, `high` confidence, clean reviews | Accept and update ledger. If `auto-merge` is enabled and CI is green, read `../../gb-agent/references/merge.md` to land the PR and launch Wave 2+ from `origin/<default>`. Otherwise leave open for human merge and launch Wave 2+ stacked on the upstream branch. Never auto-merge a stacked PR. |
 | `medium` confidence, partial verification, or fixable review gap | Inspect with `t3_thread_read` if needed. Send concrete fixes via `t3_thread_send` and increment the thread's steer count. |
-| No new progress after a steer, repeated blocker, `low` confidence, `blocked`, or `needs-decision` | Stop steering that thread and escalate to the user with the verbatim thread `link`, concrete blockers, and options. Keep unaffected threads running. |
+| `blocked`, and the only reason is a producer that is not `live` | This is a normal wait, not a blocker. Do not escalate. Send the `integrate` or `resume` action when the ledger lists it. |
+| No new progress after a steer, repeated blocker, `low` confidence, any other `blocked`, or `needs-decision` | Stop steering that thread and escalate to the user with the verbatim thread `link`, concrete blockers, and options. Keep unaffected threads running. |
 
 **Progress-based stop rule**: There is no rigid steer cap as long as each steer resolves a concrete gap or advances the branch. Stop and escalate as soon as a steer repeats the same failure, makes no measurable progress, or hits a product or safety ambiguity.
 

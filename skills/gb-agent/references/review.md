@@ -26,6 +26,6 @@ Run this step at the same time as the checks in [`verify.md`](verify.md), on the
    - If the fix changes any other file, run every lens of the gate.
    - If the fix adds a risk, a contract change, or a caller that round 1 did not cover, select the gate again and review the full diff.
 7. **Cap: 2 fix rounds.** Stop and report `blocked` with exact findings if blockers remain.
-8. When all results are in, run the [delivery gate](verify.md#6-run-the-delivery-gate). When it reports `ready`, continue with [`pr.md`](pr.md) if you own Commit. Then send the final report per `SKILL.md` step 4.
+8. When all results are in, run the [delivery gate](verify.md#6-run-the-delivery-gate). When it reports `ready`, continue with [`pr.md`](pr.md) only for a requested commit, push, or PR that you own. Then send the final report per `SKILL.md` step 4.
 
 A PR that is already open follows the same loop. Do not push a fix until the gate passes for it. The `head` SHA in your report must be the commit whose tree passed `candidate.mjs gate --committed`, because [`merge.md`](merge.md) compares the PR with that SHA.

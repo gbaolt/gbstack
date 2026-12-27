@@ -57,7 +57,7 @@ Read each phase's reference right before running it:
 1. Triage -> [`references/triage.md`](references/triage.md)
 2. Investigate and Plan -> [`references/plan.md`](references/plan.md) (skip planning on Tier 1 or `Plan detail: detailed`; stop here for `Plan` and `Research only`)
 3. Implement -> [`references/implement.md`](references/implement.md)
-4. Check the diff, commit locally by default, freeze the candidate, and Verify -> [`references/verify.md`](references/verify.md)
+4. Check the diff, commit locally only for a requested commit, push, or PR, freeze the candidate, and Verify -> [`references/verify.md`](references/verify.md)
 5. Review the same candidate while Verify runs -> [`references/review.md`](references/review.md)
 6. For a requested commit, push, or PR, follow [the delivery instructions](references/pr.md) through the requested stopping point. For uncommitted work, report the gated result without entering step 6.
 

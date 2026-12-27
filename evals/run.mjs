@@ -4,29 +4,37 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import * as antigravity from "./lib/antigravity.mjs";
 import * as codex from "./lib/codex.mjs";
 import { grade, readMarkdown, toTraceLine } from "./lib/grade.mjs";
 
 const EVALS = import.meta.dirname;
 const REPO = dirname(EVALS);
 // A runner has run(), which starts the agent and saves its logs, and parse(), which reads those logs.
-const RUNNERS = { codex };
+// judge() grades one reply.
+const RUNNERS = { codex, antigravity };
 
 const { values: options } = parseArgs({
 	options: {
 		runner: { type: "string", default: "codex" },
-		model: { type: "string", default: "gpt-6.3-astra" },
+		model: { type: "string" },
 		effort: { type: "string", default: "medium" },
 		case: { type: "string", multiple: true },
 		runs: { type: "string", default: "3" },
 		jobs: { type: "string", default: "1" },
 		ref: { type: "string", default: "HEAD" },
-		"judge-model": { type: "string", default: "gpt-6.2-sol" },
+		"judge-runner": { type: "string" },
+		"judge-model": { type: "string" },
 		"codex-config": { type: "string", multiple: true, default: [] },
 		regrade: { type: "string" },
 	},
 });
-const judge = (rubric, reply) => codex.judge(options["judge-model"], rubric, reply, options["codex-config"]);
+for (const name of [options.runner, options["judge-runner"] ?? options.runner])
+	if (!RUNNERS[name]) throw new Error(`Unknown runner "${name}". Use one of: ${Object.keys(RUNNERS).join(", ")}. For Claude models, see README.md.`);
+options.model ??= RUNNERS[options.runner].defaultModel;
+const judgeRunner = RUNNERS[options["judge-runner"] ?? options.runner];
+const judgeModel = options["judge-model"] ?? judgeRunner.defaultJudge;
+const judge = (rubric, reply) => judgeRunner.judge(judgeModel, rubric, reply, options["codex-config"]);
 const git = (args, cwd = REPO) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 const cases = readdirSync(EVALS).filter((name) => existsSync(join(EVALS, name, "prompt.md")));
 
@@ -59,16 +67,23 @@ function addShellEdits(trace, workspace, base) {
 	}
 }
 
+// A sandbox can stop the fixture's commit hook, so look for commits in the history too.
+function markCommits(workspace, base) {
+	const commits = inspect(workspace, ["rev-list", "--all", "--reflog", `^${base}`]);
+	if (commits) writeFileSync(join(workspace, "origin.git", "eval-commit"), commits);
+}
+
 async function gradeRun(outDir) {
 	const info = JSON.parse(readFileSync(join(outDir, "run.json"), "utf8"));
 	const workspace = join(outDir, "workspace");
 	const parsed = RUNNERS[info.runner].parse(outDir, join(outDir, "plugin"));
+	markCommits(workspace, info.base);
 	addShellEdits(parsed.trace, workspace, info.base);
 	writeFileSync(join(outDir, "trace.jsonl"), parsed.trace.map((call) => `${toTraceLine(call)}\n`).join(""));
 	writeFileSync(join(outDir, "final.md"), parsed.lastMessage);
 	const result = await grade(join(EVALS, info.case), { ...parsed, workspace }, judge);
 	const { usage, costUsd, subagents, gaps } = parsed;
-	const report = { ...info, usage, costUsd, subagents, gaps, judgeModel: options["judge-model"], ...result, verdict: info.error ? "error" : result.verdict };
+	const report = { ...info, usage, costUsd, subagents, gaps, judgeModel, ...result, verdict: info.error ? "error" : result.verdict };
 	writeFileSync(join(outDir, "run.json"), JSON.stringify(report, null, "\t"));
 	return report;
 }
@@ -76,7 +91,7 @@ async function gradeRun(outDir) {
 async function runCase(name, number, commit, resultsDir) {
 	const outDir = join(resultsDir, `${name}-${number}`);
 	mkdirSync(outDir, { recursive: true });
-	const { fields, body: prompt } = readMarkdown(join(EVALS, name, "prompt.md"));
+	const { fields, body: request } = readMarkdown(join(EVALS, name, "prompt.md"));
 	// Work outside this repository, so the agent does not come across the graders.
 	const root = mkdtempSync(join(tmpdir(), "gbstack-"));
 	const workspace = join(root, "app");
@@ -93,7 +108,8 @@ async function runCase(name, number, commit, resultsDir) {
 		const base = git(["rev-parse", "HEAD"], workspace);
 		const start = performance.now();
 		const { runner, model, effort } = options;
-		const status = await RUNNERS[runner].run({ workspace, plugin, prompt, model, effort, env, timeoutMs: Number(fields.timeout_seconds) * 1000, outDir, config: options["codex-config"] });
+		const prompt = `Use the gbstack gb-agent skill. Read ${join(plugin, "skills/gb-agent/SKILL.md")} in full and follow it. Its relative links resolve inside that plugin folder.\n\n${request}`;
+		const status = await RUNNERS[runner].run({ workspace, prompt, model, effort, env, timeoutMs: Number(fields.timeout_seconds) * 1000, outDir, config: options["codex-config"] });
 		const durationSeconds = Math.round((performance.now() - start) / 1000);
 		cpSync(workspace, join(outDir, "workspace"), { recursive: true });
 		cpSync(plugin, join(outDir, "plugin"), { recursive: true });
@@ -127,7 +143,6 @@ if (options.regrade) {
 	const dirs = existsSync(join(dir, "run.json")) ? [dir] : readdirSync(dir).map((name) => join(dir, name)).filter((path) => existsSync(join(path, "run.json")));
 	print(await Promise.all(dirs.map(gradeRun)));
 } else {
-	if (!RUNNERS[options.runner]) throw new Error(`Unknown runner "${options.runner}". Use one of: ${Object.keys(RUNNERS).join(", ")}. For Claude models, see README.md.`);
 	const selected = options.case ?? cases;
 	for (const name of selected) if (!cases.includes(name)) throw new Error(`Unknown case "${name}". Use one of: ${cases.join(", ")}.`);
 	const commit = git(["rev-parse", "--verify", `${options.ref}^{commit}`]);

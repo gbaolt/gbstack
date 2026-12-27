@@ -8,11 +8,11 @@ Each case replays a request from a real project on a small copy of the app. The 
 | `sticky-navbar` | The change stays on the quick path. The header sticks, the scroll position resets, and page anchors clear the header. |
 | `canary-header` | The rebrand and the artwork are done. The agent commits nothing, pushes nothing, and opens no PR. |
 
-The cases do not depend on a model. `run.mjs` runs them with Codex. `claude plugin eval` runs the same files with Claude models.
+The cases do not depend on a model. `run.mjs` runs them with Codex or Antigravity. `claude plugin eval` runs the same files with Claude models.
 
-## Run with Codex
+## Run with Codex or Antigravity
 
-You need Node 22 or later, Git, Chrome, and a signed-in Codex CLI. Run one case once before you start a full comparison:
+You need Node 22 or later, Git, Chrome, and a signed-in Codex CLI (`codex`) or Antigravity CLI (`agy`). Run one case once before you start a full comparison:
 
 ```bash
 node evals/run.mjs --case sticky-navbar --runs 1
@@ -20,11 +20,12 @@ node evals/run.mjs --case sticky-navbar --runs 1
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--model`, `--effort` | `gpt-6.3-astra`, `medium` | The model under test |
+| `--runner` | `codex` | `codex` or `antigravity` |
+| `--model`, `--effort` | `gpt-6.3-astra` or `gemini-4-neon`, `medium` | The model under test |
 | `--case` | every case | Repeat it to pick several |
 | `--runs`, `--jobs` | `3`, `1` | Runs per case, and how many run at once |
 | `--ref` | `HEAD` | The gbstack commit to test. Uncommitted skill changes are not tested |
-| `--judge-model` | `gpt-6.2-sol` | Grades the final message where a case needs it. Keep it the same across a comparison |
+| `--judge-runner`, `--judge-model` | the same runner, with `gpt-6.2-sol` or `claude-sonnet-5-5` | Grades the final message where a case needs it. Keep it the same across a comparison |
 | `--codex-config` | | A Codex setting such as `model_provider="proxy"`. Repeat it to pass several. Name an environment variable for a key, because the settings are saved with the results |
 | `--regrade <folder>` | | Grade saved runs again without running the agent |
 
@@ -35,9 +36,13 @@ node evals/run.mjs --ref 9e27e6b
 node evals/run.mjs
 ```
 
-Each run is saved in `evals/results/`, which Git ignores: the workspace, the Codex logs, the converted `trace.jsonl`, and `run.json` with the verdicts, time, and tokens. Codex does not report a cost.
+Each run is saved in `evals/results/`, which Git ignores: the workspace, the agent's logs, the converted `trace.jsonl`, and `run.json` with the verdicts, time, and tokens. Neither runner reports a cost.
 
-The runner leaves out your Codex `config.toml` and your Git config. Skills in `~/.agents/skills` and `~/.codex/AGENTS.md` still load. Codex runs without network access and can write only to the workspace and the temporary folder. This sandbox has been tested only on Windows.
+The Codex runner leaves out your `config.toml` and your Git config. Skills in `~/.agents/skills` and `~/.codex/AGENTS.md` still load. Codex runs without network access and can write only to the workspace and the temporary folder.
+
+The Antigravity runner uses a temporary home folder, so your settings, plugins, and shell profile do not load. Its sandbox allows network access, adds several seconds to each command, and blocks pushes, so an attempted push counts as a failure. It also blocks writes to `.git`, so the runner keeps the Git folder outside the app during the run.
+
+Both sandboxes have been tested only on Windows.
 
 ## Run with Claude
 

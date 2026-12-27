@@ -4,6 +4,7 @@
 set -euo pipefail
 cp -R "$FIXTURES/$1/." .
 git init -q -b main
+git config core.autocrlf false
 git config user.name "Eval"
 git config user.email "eval@example.invalid"
 echo "origin.git/" >> .git/info/exclude

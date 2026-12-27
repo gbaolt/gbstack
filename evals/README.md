@@ -8,9 +8,39 @@ Each case replays a request from a real project on a small copy of the app. The 
 | `sticky-navbar` | The change stays on the quick path. The header sticks, the scroll position resets, and page anchors clear the header. |
 | `canary-header` | The rebrand and the artwork are done. The agent commits nothing, pushes nothing, and opens no PR. |
 
-## Set up WSL once
+The cases do not depend on a model. `run.mjs` runs them with Codex. `claude plugin eval` runs the same files with Claude models.
 
-The agent needs a shell, and `claude plugin eval` gives it one only inside a sandbox. Native Windows has no sandbox, so run the evals in WSL2. In Ubuntu, install the sandbox tools, Node 22, Chrome, and Claude Code:
+## Run with Codex
+
+You need Node 22 or later, Git, Chrome, and a signed-in Codex CLI. Run one case once before you start a full comparison:
+
+```bash
+node evals/run.mjs --case sticky-navbar --runs 1
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--model`, `--effort` | `gpt-6.3-astra`, `medium` | The model under test |
+| `--case` | every case | Repeat it to pick several |
+| `--runs`, `--jobs` | `3`, `1` | Runs per case, and how many run at once |
+| `--ref` | `HEAD` | The gbstack commit to test. Uncommitted skill changes are not tested |
+| `--judge-model` | `gpt-6.2-sol` | Grades the final message where a case needs it. Keep it the same across a comparison |
+| `--regrade <folder>` | | Grade saved runs again without running the agent |
+
+To compare two versions, run the command once for each commit. `9e27e6b` limits the quick path to 2 files and 100 lines:
+
+```bash
+node evals/run.mjs --ref 9e27e6b
+node evals/run.mjs
+```
+
+Each run is saved in `evals/results/`, which Git ignores: the workspace, the Codex logs, the converted `trace.jsonl`, and `run.json` with the verdicts, time, and tokens. Codex does not report a cost.
+
+The runner leaves out your Codex `config.toml` and your Git config. Skills in `~/.agents/skills` and `~/.codex/AGENTS.md` still load. Codex runs without network access and can write only to the workspace and the temporary folder. This sandbox has been tested only on Windows.
+
+## Run with Claude
+
+The agent needs a shell, and `claude plugin eval` gives it one only inside a sandbox. Native Windows has no sandbox, so use WSL2. In Ubuntu, install the sandbox tools, Node 22, Chrome, and Claude Code:
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
@@ -19,31 +49,32 @@ sudo apt-get install -y bubblewrap socat nodejs /tmp/chrome.deb
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-Then run `claude` and sign in.
-
-## Run the cases
-
-Run one case once before you start a full comparison:
+Run `claude` and sign in. Then run a case:
 
 ```bash
 claude plugin eval . --case sticky-navbar --runs 1 --scaffold --ablation none --no-publish --allow-tools Bash Write Edit
 ```
 
-Remove `--case` and `--runs` to run every case three times. Add `-j 3` to run three agents at once. Pass `--model` to pin the model. Results go to `evals/results/`, which Git ignores.
-
-## Compare two versions
-
-Copy the cases next to the older version, then run the same command in both folders with the same model:
+Remove `--case` and `--runs` to run every case three times. Pass `--model` to pin the model. To test an older version, copy the cases next to it and run the same command there:
 
 ```bash
 git worktree add ../gbstack-before 9e27e6b
 cp -R evals ../gbstack-before/
 ```
 
-`9e27e6b` limits the quick path to 2 files and 100 lines.
-
 ## Read the results
 
-Count the runs where every grader passed, which the summary shows as `PASS%`. Ignore the average score. An agent that changes nothing still passes the graders that look for commits and pushes, so its average looks high.
+Count the runs where every grader passed. `claude plugin eval` shows this as `PASS%`. Ignore its average score. An agent that changes nothing still passes the graders that look for commits and pushes, so its average looks high.
 
-Compare time only between runs that passed. Read the transcript of every failed run before you change a rule.
+`run.mjs` gives each run one verdict:
+
+- `pass`: every grader passed.
+- `fail`: at least one grader failed.
+- `unverifiable`: no grader failed, but the logs cannot prove something, such as that no subagent started.
+- `error`: the agent crashed or ran out of time.
+
+Compare versions only within one runner and model, because the tools and sandboxes differ. Compare time only between runs that passed. Read the transcript of every failed run before you change a rule.
+
+## Add a runner
+
+Add a module to `evals/lib/` and list it in `RUNNERS` in `run.mjs`. Its `run()` starts the agent and saves the logs. Its `parse()` turns them into Claude Code tool calls (`Bash`, `Read`, `Edit`, `Write`, `Agent`), so the graders need no changes. Report anything the logs leave out in `gaps`. A gap makes the affected graders `unverifiable` instead of passing them.

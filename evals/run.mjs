@@ -22,10 +22,11 @@ const { values: options } = parseArgs({
 		jobs: { type: "string", default: "1" },
 		ref: { type: "string", default: "HEAD" },
 		"judge-model": { type: "string", default: "gpt-6.2-sol" },
+		"codex-config": { type: "string", multiple: true, default: [] },
 		regrade: { type: "string" },
 	},
 });
-const judge = (rubric, reply) => codex.judge(options["judge-model"], rubric, reply);
+const judge = (rubric, reply) => codex.judge(options["judge-model"], rubric, reply, options["codex-config"]);
 const git = (args, cwd = REPO) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 const cases = readdirSync(EVALS).filter((name) => existsSync(join(EVALS, name, "prompt.md")));
 
@@ -92,11 +93,11 @@ async function runCase(name, number, commit, resultsDir) {
 		const base = git(["rev-parse", "HEAD"], workspace);
 		const start = performance.now();
 		const { runner, model, effort } = options;
-		const status = await RUNNERS[runner].run({ workspace, plugin, prompt, model, effort, env, timeoutMs: Number(fields.timeout_seconds) * 1000, outDir });
+		const status = await RUNNERS[runner].run({ workspace, plugin, prompt, model, effort, env, timeoutMs: Number(fields.timeout_seconds) * 1000, outDir, config: options["codex-config"] });
 		const durationSeconds = Math.round((performance.now() - start) / 1000);
 		cpSync(workspace, join(outDir, "workspace"), { recursive: true });
 		cpSync(plugin, join(outDir, "plugin"), { recursive: true });
-		writeFileSync(join(outDir, "run.json"), JSON.stringify({ case: name, number, runner, model, effort, commit, base, durationSeconds, ...status }, null, "\t"));
+		writeFileSync(join(outDir, "run.json"), JSON.stringify({ case: name, number, runner, model, effort, config: options["codex-config"], commit, base, durationSeconds, ...status }, null, "\t"));
 	} finally {
 		rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 	}

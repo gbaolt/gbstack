@@ -25,6 +25,7 @@ node evals/run.mjs --case sticky-navbar --runs 1
 | `--runs`, `--jobs` | `3`, `1` | Runs per case, and how many run at once |
 | `--ref` | `HEAD` | The gbstack commit to test. Uncommitted skill changes are not tested |
 | `--judge-model` | `gpt-6.2-sol` | Grades the final message where a case needs it. Keep it the same across a comparison |
+| `--codex-config` | | A Codex setting such as `model_provider="proxy"`. Repeat it to pass several. Name an environment variable for a key, because the settings are saved with the results |
 | `--regrade <folder>` | | Grade saved runs again without running the agent |
 
 To compare two versions, run the command once for each commit. `9e27e6b` limits the quick path to 2 files and 100 lines:

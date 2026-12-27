@@ -23,9 +23,13 @@ If the caller requests a structured [routing record](triage.md#write-the-routing
 6. Leave edits uncommitted unless the user requested a local commit. For that request, follow [Local commit](pr.md#local-commit) on the task files only. If hooks change the content, reassess eligibility and repeat the affected checks on the committed result.
 7. Report the observable result, concise evidence, checks run, and where the change remains. Name skipped suites and state that the local change had no independent review. Stop here.
 
+## Correct a failed fix or check
+
+Stay on the quick path while the change still meets every condition. Find the cause under [`fix-root-causes`](../../engineering-principles/references/fix-root-causes.md). Revert each edit that the evidence does not support. Then repeat the check that failed.
+
 ## Switch to the full path
 
-Switch immediately if a condition fails, the first fix fails, or a required check fails or remains inconclusive. A missing reproduction, wrong runtime, or inaccessible user path also requires escalation. Report the gap. If the full path cannot establish the result, report `blocked`.
+Switch immediately if a condition fails, you cannot find the cause of a failure, or a required check remains inconclusive. A missing reproduction, wrong runtime, or inaccessible user path also requires escalation. Report the gap. If the full path cannot establish the result, report `blocked`.
 
 Keep the edits, original reproduction, and evidence. Resume [the full path](../SKILL.md#full-path) at triage. Preserve the delivery limit. Never switch back during the task.
 

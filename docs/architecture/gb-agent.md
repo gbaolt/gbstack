@@ -67,7 +67,9 @@ An explicit delivery instruction from a parent still applies. PR leads in `/orch
 
 ## When the quick path ends
 
-The lead switches to the full path when a condition stops holding, the first fix fails, or a required result is inconclusive. A later request to push or open a PR also triggers the full path. Escalation never expands permission to commit or publish.
+A failed fix or check does not end the quick path by itself, because a mistake in a small change does not make the change larger or riskier. The lead finds the cause, corrects the edit, and repeats the check.
+
+The lead switches to the full path when a condition stops holding, the cause of a failure stays unknown, or a required result is inconclusive. A later request to push or open a PR also triggers the full path. Escalation never expands permission to commit or publish.
 
 For example, the page label fix becomes a full task if the lead discovers that the same value controls the API request offset. The original reproduction still matters. The lead traces the API callers and checks the contract before continuing. The task stays on the full path even if the final patch is one line.
 

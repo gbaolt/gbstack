@@ -52,16 +52,31 @@ function findChrome() {
 	return process.env.EVAL_CHROME ?? known[process.platform]?.find(existsSync) ?? "";
 }
 
-// The agent may have changed this repository's Git config, so do not let it start programs here.
-const inspect = (workspace, args) => git(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=", "-c", "core.quotePath=false", ...args], workspace);
+// The agent may have changed this repository's Git config, which can start programs such as filters.
+// Read the workspace through a new repository that borrows only its objects.
+function changesSince(workspace, base) {
+	const gitDir = mkdtempSync(join(tmpdir(), "gbstack-diff-"));
+	try {
+		git(["init", "-q", "--bare", "--template=", gitDir]);
+		writeFileSync(join(gitDir, "objects", "info", "alternates"), `${join(workspace, ".git", "objects").replaceAll("\\", "/")}\n`);
+		const env = { ...process.env, GIT_CONFIG_GLOBAL: join(gitDir, "none"), GIT_CONFIG_NOSYSTEM: "1" };
+		const run = (...args) => execFileSync("git", ["-c", "core.autocrlf=false", "-c", "core.quotePath=false", "--git-dir", gitDir, "--work-tree", workspace, ...args], { cwd: workspace, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+		run("read-tree", base);
+		// Lists new files too, except the ones that the fixture ignores.
+		const exclude = join(workspace, ".git", "info", "exclude");
+		if (existsSync(exclude)) cpSync(exclude, join(gitDir, "info", "exclude"));
+		run("add", "--all", "--intent-to-add");
+		return run("diff", "--name-only", base).split("\n").filter(Boolean).map((path) => ({ path, diff: run("diff", "--unified=0", base, "--", path) }));
+	} finally {
+		rmSync(gitDir, { recursive: true, force: true });
+	}
+}
 
 // Shell edits leave no edit call in a trace, so add one for each changed file that has none.
 function addShellEdits(trace, workspace, base) {
 	const edited = trace.filter((c) => c.name === "Edit" || c.name === "Write").map((c) => c.input.file_path.replaceAll("\\", "/"));
-	const changed = inspect(workspace, ["diff", "--name-only", "--no-ext-diff", base]).split("\n").filter(Boolean);
-	for (const path of changed) {
+	for (const { path, diff } of changesSince(workspace, base)) {
 		if (edited.some((file) => file === path || file.endsWith(`/${path}`))) continue;
-		const diff = inspect(workspace, ["diff", "--no-ext-diff", "--no-textconv", "--unified=0", base, "--", path]);
 		const lines = diff.split("\n").filter((line) => line.startsWith("+") && !line.startsWith("+++"));
 		trace.push({ name: "Edit", input: { file_path: path, new_string: lines.map((line) => line.slice(1)).join("\n") } });
 	}
@@ -69,7 +84,7 @@ function addShellEdits(trace, workspace, base) {
 
 // A sandbox can stop the fixture's commit hook, so look for commits in the history too.
 function markCommits(workspace, base) {
-	const commits = inspect(workspace, ["rev-list", "--all", "--reflog", `^${base}`]);
+	const commits = git(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=", "rev-list", "--all", "--reflog", `^${base}`], workspace);
 	if (commits) writeFileSync(join(workspace, "origin.git", "eval-commit"), commits);
 }
 
@@ -99,7 +114,7 @@ async function runCase(name, number, commit, resultsDir) {
 	mkdirSync(workspace);
 	mkdirSync(plugin);
 	try {
-		git(["archive", "-o", join(root, "gbstack.tar"), commit, "skills", "agents"]);
+		git(["archive", "-o", join(root, "gbstack.tar"), commit, "skills", "agents", "scripts"]);
 		execFileSync("tar", ["-xf", "../gbstack.tar"], { cwd: plugin });
 		// Replaces the personal Git config. The sandbox runs as another user, which Git must trust.
 		writeFileSync(join(root, "gitconfig"), "[safe]\n\tdirectory = *\n");

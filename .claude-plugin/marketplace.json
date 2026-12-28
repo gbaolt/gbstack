@@ -4,12 +4,12 @@
     "name": "Gia Bảo",
     "url": "https://github.com/gbaolt"
   },
-  "description": "Agent skills for T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup, and live-browser UI reviews.",
+  "description": "Agent skills for T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup, live-browser UI reviews, and optional formal checks (/setup-formal-verify).",
   "plugins": [
     {
       "name": "gbstack",
       "source": "./",
-      "description": "T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup (/setup-gbstack), and live-browser UI review (/ui-review).",
+      "description": "T3 Code lead engineering (/gb-agent), parallel PR orchestration (/orchestrate, /orchestrate-poteto), specialist teamwork (/teamwork), role-model setup (/setup-gbstack), live-browser UI review (/ui-review), and optional formal checks (/setup-formal-verify, /maintain-formal-verify).",
       "category": "engineering",
       "keywords": [
         "skills",
@@ -24,7 +24,10 @@
         "poteto-mode",
         "ui-review",
         "audit-comments",
-        "council"
+        "council",
+        "setup-formal-verify",
+        "maintain-formal-verify",
+        "formal-verification"
       ]
     }
   ]

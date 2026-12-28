@@ -13,25 +13,30 @@ Run independent reviewers on a change and merge their reports into one verdict. 
 
 ### 1. Resolve the target
 
-- **A PR number or URL.** Read its base branch and head SHA with the tool that [gb-agent's `pr.md`](../gb-agent/references/pr.md#pick-the-pr-tool-for-the-host) picks for your host. If the current checkout is not on the PR head, fetch the head and run `git worktree add` on it, so the user's checkout stays untouched.
-- **A branch name.** Review it against the default branch.
+- **A PR number or URL.** Read its base branch and head SHA with the tool that [gb-agent's `pr.md`](../gb-agent/references/pr.md#pick-the-pr-tool-for-the-host) picks for your host. Review exactly that commit. If the current checkout is not on the PR head, or if `git status --porcelain --untracked-files=all` lists any change, fetch the head and run `git worktree add` on it. The user's checkout then stays untouched, and local edits stay out of the review.
+- **A branch name.** Review its head commit against the default branch. Use a clean checkout, as for a PR.
+- **A candidate `tree` from the caller.** Review that tree against the base commit. gb-agent passes one while its checks run.
 - **No target.** Review the current branch against its base, plus any uncommitted changes.
-- **A `Review range` from the caller.** Review only the commits in `<last reviewed SHA>..HEAD`, as a Round 2 re-review. If the caller names fix files instead of a range, review only those files. Record the earlier findings the caller passes with either one.
+- **A `Review range` from the caller.** Review only the difference between the two trees or commits, as a Round 2 re-review. If the caller names fix files instead of a range, review only those files. Record the earlier findings the caller passes with either one.
 
-Record the base branch, the `head` SHA, the review range, and the list of files changed in that range. Reviewers need the full checkout, not only the diff, so they can trace callers.
+If the caller did not pass a `tree`, run `node <this skill>/scripts/candidate.mjs freeze` in the checkout under review. The tree includes staged, unstaged, and untracked files. [The candidate reference](references/candidate.md) defines it. If Node.js 22 or later is not available, review a commit in a clean checkout and use `git rev-parse HEAD^{tree}` as the `tree`.
 
-*Done when the base, the `head` SHA, the review range, and the changed files are recorded.*
+Record the base commit, the `head` SHA, the `tree`, the review range, and the list of files changed in that range. The base commit is the merge base of the base branch and `HEAD`. Reviewers need the full checkout, not only the diff, so they can trace callers. If a reviewer cannot read the checkout, return `needs-decision` and say so, so the caller can commit first.
+
+*Done when the base commit, the `head` SHA, the `tree`, the review range, and the changed files are recorded.*
 
 ### 2. Resolve the reviewer models
 
-Resolve the `code-review` and `ui-review` roles as step 1 of [gb-agent's pipeline](../gb-agent/SKILL.md#1-load-config-and-boundaries) does. If a model you need is unavailable, return `needs-decision` instead of switching models.
+Follow [gb-agent's role rules](../gb-agent/SKILL.md#1-resolve-roles-when-needed) for each required reviewer. Resolve `ui-review` only when step 5 requires it. If a required model is unavailable, return `needs-decision` instead of switching models.
 
 If your harness can't spawn subagents, as with a Claude Code subagent, stop here and return `review-pending`. No independent reviewer can run from here.
 
 ### 3. Pick the review gate
 
-- **`single-pass`**: Tier 1 diffs (2 or fewer files, 100 or fewer changed lines, and no auth, security, migration, public API, design token, global style, or shared UI component changes).
-- **`dual-lens`**: default for Tier 2 and Tier 3 diffs.
+Select the gate from the actual diff, not from the size tier of the task. If the caller passes a gate, treat it as a minimum and use the stricter one. From least to most strict, the gates are:
+
+- **`single-pass`**: diffs with 2 or fewer files, 100 or fewer changed lines, and none of these risks: auth or another security check, stored data or a migration, concurrency, retries or state transitions, a public API or shared contract, a design token, a global style, or a shared UI component.
+- **`dual-lens`**: every other diff.
 - **`council`**: replaces `dual-lens` when requested or when the change adds a high-risk boundary (auth, data migration, public API break). Run the review part of [`../council/SKILL.md`](../council/SKILL.md) with three providers, skip its edits and PR update, and return `## Council review`. Return `needs-decision` if fewer than three providers exist.
 
 ### 4. Run the code reviewers
@@ -39,11 +44,12 @@ If your harness can't spawn subagents, as with a Claude Code subagent, stop here
 Pick the transport per gb-agent's [spawn section](../gb-agent/SKILL.md#spawn-gb-agent-subagents-for-code), using `gbstack:quality-reviewer` instead of `gbstack:gb-agent`. Give every reviewer:
 
 - The absolute rubric paths.
-- The base branch, the `head` SHA, the review range, and the changed-file list from step 1, so reviewers do not work them out again.
-- Any locked spec or PR slice from the caller, so reviewers check spec compliance and respect non-goals.
+- The base commit, the `head` SHA, the `tree`, the review range, and the changed-file list from step 1, so reviewers do not work them out again. Give the exact diff command, such as `git diff <base commit> <tree>`.
+- Any locked spec, invariants, or PR slice from the caller, so reviewers check spec compliance and respect non-goals.
+- This instruction: do not edit or create files in the checkout, and do not run builds or tests, because other checks can be running there.
 - On a Round 2 re-review, the earlier findings and this instruction: review only the review range and the direct consumers of the code it changes.
 
-Run the reviewers that the gate calls for:
+Start the code reviewers and the UI reviewer from step 5 at the same time. If the caller says that the UI reviewer shares a resource with a running check, start the UI reviewer after that check ends, and do not hold back the code reviewers. Run the reviewers that the gate calls for:
 
 - **`single-pass`**: one reviewer on `code-review` with no lens specified, reading both [`references/review-correctness.md`](references/review-correctness.md) and [`references/review-quality.md`](references/review-quality.md) plus `../engineering-principles/SKILL.md`.
 - **`dual-lens`**: two parallel reviewers on `code-review`:
@@ -63,25 +69,26 @@ Run the UI reviewer when the diff does any of these:
 - Changes design tokens, theme values, global styles, or a shared UI-library component. A one-line change there reaches every screen that uses it.
 - Comes with `UI review: required` from the caller or the user.
 
-Skip the UI reviewer for any other UI change. Examples are copy edits, class or style tweaks inside one existing component, logic-only edits in UI files, and a fix for an earlier UI review finding. The code reviewers still review these changes. gb-agent's Verify step records a screenshot of each changed state ([`verify.md`](../gb-agent/references/verify.md)). The caller can add a UI review below the bar but cannot skip one above it. Record the decision and its reason for the report.
+Skip the UI reviewer for any other UI change. Examples are copy edits, class or style tweaks inside one existing component, and logic-only edits in UI files. The code reviewers still review these changes. gb-agent's Verify step records a screenshot of each changed state ([`verify.md`](../gb-agent/references/verify.md)). The caller can add a UI review below the bar but cannot skip one above it. Record the decision and its reason for the report.
 
 To run the UI reviewer:
 
-1. Name the UI surfaces that the changed files render. Pass them, the review range, and the changed-file list as the review scope.
+1. Name the UI surfaces that the changed files render. Pass them, the `tree`, the review range, and the changed-file list as the review scope. Also pass the routes, the steps that reproduce each affected state, the screenshots from Verify, and the resources that other checks use.
 2. Start [`/ui-review`](../ui-review/SKILL.md) on the `ui-review` model. Pick the transport per gb-agent's [spawn section](../gb-agent/SKILL.md#spawn-gb-agent-subagents-for-code). The `gbstack:ui-reviewer` agent pins no model, so it runs on your model. Use it only when the `ui-review` role resolves to your model or to `inherit-parent`. Otherwise use `delegate_task` with the `ui-review` provider and model.
 3. If the `ui-review` model is unavailable, return `needs-decision` instead of switching models.
 
 If `/ui-review` or its companion skills (`design-taste-frontend`, `emil-design-eng`) are not installed, start a read-only reviewer that checks layout, overflow, contrast, responsive viewports, keyboard focus, and interactive states in a live browser. With no runnable app, it marks the verdict `degraded: static-only`.
 
-On a Round 2 re-review, run the UI reviewer again only if it returned a blocking finding in round 1. Scope it to the review range.
+On a Round 2 re-review, run the UI reviewer again if it returned a blocking finding in round 1, or if the fix changes a surface that it reviewed or crosses the UI bar. Scope it to the review range. This rule applies even when the fix is below the UI bar.
 
 ### 6. Merge the reports
 
 If a reviewer can't start or never reports, return `needs-decision`. Never write its review yourself.
 
-1. Merge duplicate findings. Rank a finding that two reviewers raised above one that only one reviewer raised.
-2. Check each finding against the code before you keep it. Drop a finding the code doesn't support, and record why.
-3. Return `BLOCK` if any blocking finding holds. Otherwise return `PASS`.
+1. Run `candidate.mjs freeze` again. Without Node.js, confirm that the checkout is still clean and read `git rev-parse HEAD^{tree}` again. If the `tree` changed since step 1, the reports are stale. Return `needs-decision` and name the changed files. Do not return `PASS`.
+2. Merge duplicate findings. Rank a finding that two reviewers raised above one that only one reviewer raised.
+3. Check each finding against the code before you keep it. Drop a finding the code doesn't support, and record why.
+4. Return `BLOCK` if any blocking finding holds. Otherwise return `PASS`.
 
 *Done when every reviewer has reported and each finding is kept or dropped with a reason, or you returned `needs-decision`.*
 
@@ -90,8 +97,8 @@ If a reviewer can't start or never reports, return `needs-decision`. Never write
 Return the report to the caller. When the user ran `/gb-review`, the reply is the report.
 
 - The verdict: `PASS`, `BLOCK`, `review-pending`, or `needs-decision`.
-- The `head` SHA you reviewed.
-- Each reviewer that ran, with its lens and model.
+- The `head` SHA and the `tree` you reviewed.
+- Each reviewer that ran, with its lens, its model, and its own verdict after step 6.
 - The UI review decision: run, or skipped with the reason from step 5.
 - The kept findings, highest priority first. Each one has a `file:line`, its evidence, and a concrete fix.
 - The dropped findings, each with the reason.

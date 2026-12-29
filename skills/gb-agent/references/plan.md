@@ -1,46 +1,26 @@
-# Step 2: Investigate and Plan
+# Step 2: Investigate and plan
 
-Shared by `/gb-agent` and `/orchestrate`. Plan depth follows the tier from [`triage.md`](triage.md#size-the-implementation), not prompt phrasing, so no layer plans the same detail twice.
+Shared by `/gb-agent` and `/orchestrate`. Pick your path from the table below before reading further.
 
-- Skip planning on Tier 1 (still reproduce bugs and record perf baselines) and when kickoff supplies `Plan detail: detailed`. Triage still writes the routing record for both.
-- Stop after this step for `Plan` and `Research only` tasks without proceeding to Implement.
+| Case | Action |
+| --- | --- |
+| Tier 1, or kickoff supplies `Plan detail: detailed` | Skip planning. Write the routing record in your notes, reproduce bugs or record perf baselines, then go to [`implement.md`](implement.md). |
+| `Plan` or `Research only` | Stop after this step without editing code. |
+| Single-PR feature (Tier 2, or Tier 3 on one branch) | Write a `detailed` local spec (`Plan scope: single-pr`, `Plan detail: detailed`) on `lead`. |
+| Multi-PR feature (Tier 3 with several deliverables) | Write a `macro` wave plan (`Plan scope: multi-pr`, `Plan detail: macro`) to `docs/plans/<slug>.md`. |
+| Multi-PR plan collapsed onto one lead and branch | Run tests between internal commits. Run one integrated review cycle at the end of the branch, not per task commit. |
 
 ## 1. Investigate
 
-1. Keep raw exploration out of lead context: send broad surveys to `research` for a compact map under 40 lines (`file:line`, types, helpers, callers).
-2. For `Bug fix`, write or run a failing reproduction before Implement. For `Perf issue`, record a repeatable baseline before Implement.
-3. For `Research only`, return the findings citing `file:line` or command output and stop.
+1. Delegate broad codebase surveys to `research` and require a compact map under 40 lines (`file:line`, types, helpers, callers).
+2. For `Bug fix`, run a failing reproduction before Implement. For `Perf issue`, record a repeatable baseline before Implement.
+3. For `Research only`, report findings citing `file:line` or command output and stop.
 
-## 2. Pick plan depth from feature size
+## 2. Author the plan
 
-- **Tier 1 (Small).** Skip planning and go straight to [`implement.md`](implement.md).
-- **Single-PR feature (Tier 2, or Tier 3 work that ships as one cohesive PR).** Write a `detailed` local spec (`Plan scope: single-pr`, `Plan detail: detailed`) matching the `Locked-spec worker brief` fields in `SKILL.md`: locked types, exact target files, `file:line` reference pointers, non-goals, required test assertions, and exact verify commands. Include the [routing record](triage.md#write-the-routing-record), and assign the checks as [section 3](#3-plan-the-checks) describes.
-- **Multi-PR feature (Tier 3 work with several deliverables).** Write a Level 1 `macro` wave plan (`Plan scope: multi-pr`, `Plan detail: macro`) by default. Omit per-PR internal line-by-line edit checklists unless the user explicitly asks for a detailed file-by-file plan.
+If your active model differs from the configured `lead` role (and `lead` is not `inherit-parent`), pass the `research` map to `lead` in one read-only `delegate_task` call to author the spec or wave plan.
 
-If your active model is not the configured `lead` role (and `lead` is not `inherit-parent`), pass the compact `research` map to `lead` via one read-only `delegate_task` call so the frontier model authors the spec or wave plan.
-
-## 3. Plan the checks
-
-1. Link each invariant from the routing record to a check that fails when the invariant breaks. If no check can do that, record the gap.
-2. If the result depends on a complex combination of inputs, plan generated tests that run the real code. Fix the seed and print the failing input, so that anyone can repeat a failure. Keep an example test for each case that the requirement names.
-3. If the routing record names formal coverage, list the existing check, or the gap and the suggested setup. Follow [the coverage rules](triage.md#identify-formal-coverage).
-4. Give each check one owner. Assign a focused check to the worker that edits the code. Keep integration checks, formal checks, and the production build for the lead.
-5. For each check, write its `checkId`, `owner`, `command`, input paths, and pass criteria. The input paths are the source, test, configuration, and lock files that can change the result.
-
-Use only commands that the repository already supports. Do not add a solver to a routine check.
-
-## 4. Check repository guardrails before tagging `worker`
-
-Inspect the repo's lint config, `AGENTS.md`, `DESIGN.md`, and `.agents/skills/` before assigning any PR or slice to a worker model:
-
-- **`Repo guardrails: enforced`**: structural, style, and component-size rules are enforced by lint or scripts. Pattern-following slices, mechanical setup, and plumbing backed by lint and tests may run as `worker`.
-- **`Repo guardrails: prose-only`**: repo conventions live only in prose docs with no automated checks. Default UI and architectural slices to `frontier`, and note which missing lint rule would unlock `worker` runs later.
-
-Always design novel UI, first-of-kind reference screens, new public contracts, auth or security boundaries, and complex concurrency on `frontier`. Keep auth boundaries and complex concurrency on `frontier` through implementation. After `frontier` locks a contract or UI spec, a substantial slice may use `frontend` or `backend` when lint and tests verify it.
-
-## 5. Plan header and required sections
-
-Start every gbstack plan file with this three-line header:
+Start every plan file with this header:
 
 ```markdown
 - Plan scope: single-pr | multi-pr
@@ -48,21 +28,33 @@ Start every gbstack plan file with this three-line header:
 - Repo guardrails: enforced | prose-only
 ```
 
-For `multi-pr` `macro` plans, write to `docs/plans/<slug>.md` (or the user's path) and include:
+- **`single-pr` (`detailed`)**: include the [routing record](triage.md#write-the-routing-record), locked types, target files, `file:line` pointers, non-goals, required test assertions, and check assignments from section 3.
+- **`multi-pr` (`macro`)**: include three sections:
+	1. **Shared contracts and distilled rules**: cross-PR schemas, API shapes, base branch, and 5 to 10 concrete repo rules from `AGENTS.md`, `DESIGN.md`, or local skills.
+	2. **Wave table**: wave, PR title, disjoint write scope, depends on, minimum review gate, plan detail (`macro` or `detailed`), and model class (`frontier` or `worker`).
+	3. **Per-PR macro blocks**: goal, disjoint write scope, contract boundary, risks and invariants, reference `file:line` to copy, acceptance bar, and deterministic checks. Omit file-by-file checklists unless requested.
 
-1. **Shared contracts and distilled rules.** Cross-PR schemas, API shapes, base branch, and 5 to 10 concrete repo rules distilled from `AGENTS.md`, `DESIGN.md`, or local skills so workers do not load repo-wide prose dumps.
-2. **Wave table.** Wave, PR title, disjoint write scope, depends on, review gate (`single-pass`, `dual-lens`, or `council`, [selected from risk](triage.md#select-the-review-gate)), plan detail (`macro` or `detailed`), and model class (`frontier` or `worker`).
-3. **Per-PR macro blocks.** Goal, disjoint write scope, cross-PR contract boundary, known risks and invariants, reference implementation (`file:line` or earlier PR to copy), acceptance bar, and deterministic checks.
+A wave plan may mix `detailed` Wave 1 slices (against live code) with `macro` Wave 2 stubs.
 
-A plan may mix `detailed` Wave 1 slices (against live code today) with `macro` Wave 2 stubs (planned by Wave 2 leads after Wave 1 lands).
+## 3. Plan the checks
 
-## 6. Consuming any plan (including external plans)
+1. Map each invariant in the routing record to a check that fails when the invariant breaks. Record any gap.
+2. For complex input combinations, add generated tests with a fixed seed that print the failing input, plus an example test for each named requirement.
+3. For active formal coverage, list the check from `.agents/skills/*/coverage.json` or record the gap per [the coverage rules](triage.md#identify-formal-coverage).
+4. Give each check one owner: workers own focused checks for their edits, and the lead owns integration checks, formal checks, and the production build.
+5. Record each check's `checkId`, `owner`, `command`, input paths (source, test, config, and lockfile), and pass criteria. Use only commands the repository already supports.
 
-When executing a plan with no gbstack header (hand-written or native Plan Mode), inspect each PR section directly:
+## 4. Check repository guardrails before tagging `worker`
 
-- Goals and write scopes without file-by-file edit steps count as `macro`. The assigned `lead` performs local Tier sizing and Level 2 planning against live code.
-- Sections that already lock file-by-file edits, types, and verify commands count as `detailed`. Skip re-planning and execute directly with `Sub-delegation: off`. First confirm that the cited files and types still match the code. If they do not match, correct only the affected steps and report the difference.
+Inspect the repo's lint config, `AGENTS.md`, `DESIGN.md`, and `.agents/skills/` before assigning any slice to a worker model:
 
-When asked to start a `multi-pr` plan inside solo `/gb-agent` without naming a PR, tell the user that `/orchestrate <plan-path>` launches the waves in parallel, or ask which PR to build sequentially in the current thread.
+- **`Repo guardrails: enforced`**: lint or scripts enforce structural and style rules. Pattern-following slices backed by lint and tests may run as `worker`.
+- **`Repo guardrails: prose-only`**: rules live only in docs. Default UI and architectural slices to `frontier`, and note which missing lint rule would unlock `worker` runs.
 
-When a `multi-pr` plan collapses onto one lead and one branch, run tests between intermediate task commits and run one integrated review cycle at the end of the branch. Do not run a full review cycle per internal task commit.
+Always design novel UI, first-of-kind reference screens, new public contracts, auth or security boundaries, and complex concurrency on `frontier`. Keep auth boundaries and complex concurrency on `frontier` through implementation. After `frontier` locks a contract or UI spec, a substantial slice may use `frontend` or `backend` when lint and tests verify it.
+
+## 5. Consume an existing plan
+
+- Sections with goals and write scopes only count as `macro`: size locally and write a `detailed` spec against live code.
+- Sections that lock file-by-file edits, types, and verify commands count as `detailed`: verify cited files and types still match, skip re-planning, and execute with `Sub-delegation: off`.
+- If asked to start a `multi-pr` plan inside solo `/gb-agent` without naming a PR, note that `/orchestrate <plan-path>` runs waves in parallel, or ask which PR to build here.

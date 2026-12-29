@@ -1,130 +1,68 @@
 # Step 1: Triage
 
-Use this procedure for the full path. For local work, the [entry skill](../SKILL.md#choose-the-stopping-point-and-path) checks quick eligibility first. Delivery always stops at the requested boundary.
+Use this procedure for the full path. For local work, check [quick eligibility](../SKILL.md#choose-the-stopping-point-and-path) first. Always stop at the requested delivery boundary.
 
 1. Restate the user outcome, smallest change, and acceptance bar.
-2. Check workspace (`git status`, `git branch --show-current`) and confirm target pointers sit inside `Write scope`. Escalate instead of crossing scopes.
-3. Classify **Task shape**:
+2. Check `git status` and `git branch --show-current`. Confirm targets sit inside `Write scope`; escalate instead of crossing scopes.
+3. Classify **Task shape**, size the tier, assess risks, record invariants, select the minimum review gate, check formal coverage, and write the routing record.
 
 | Shape | Phases | Done when |
 | --- | --- | --- |
-| Feature | Triage, Plan for Tier 2 or 3, Implement, Verify and Review together, then the delivery that the user requested | Real path (CLI, API, or UI) works end to end. |
+| Feature | Triage, Plan (Tier 2 or 3), Implement, Verify and Review, requested delivery | Real path (CLI, API, or UI) works end to end. |
 | Bug fix | All; reproduce before Implement | Reproduction fails before fix and passes after. |
-| Perf issue | All; baseline first. Recommend `/neon-performance-tuning` if cutting wire bytes by 50%+. | Same command proves gain with no regressions. |
+| Perf issue | All; baseline first (recommend `/neon-performance-tuning` for 50%+ wire cuts) | Same command proves gain with no regressions. |
 | Refactor | All; same checks before and after | All prior checks pass; behavior unchanged. |
 | Plan | Triage and [`plan.md`](plan.md) only | Plan written with header and guardrail check; no edits. |
 | Research only | Triage and [`plan.md`](plan.md#1-investigate) only | Claims cite `file:line` or command output; nothing committed. |
 
-4. Size the implementation with [the tier table](#size-the-implementation).
-5. Assess the risk with [the risk table](#assess-the-risk). Do this for every task, including a one-line change.
-6. Write [the routing record](#write-the-routing-record).
-
 ## Size the implementation
 
-The tier sets the planning depth. It does not set the review gate. Pick the first tier, from Tier 3 down to Tier 1, whose description matches the change. File count is a signal. When the count and the description disagree, follow the description.
+Pick the first matching tier from Tier 3 down to Tier 1. Tier sets planning depth, never the review gate. When file count and description disagree, follow the description.
 
-| Tier | Description | Usual file count | Planning |
+| Tier | Description | Usual files | Planning |
 | --- | --- | --- | --- |
-| Tier 3 (Large) | Cross-stack work, a new API or database contract, a migration, or several deliverables | 7 or more | Write a contract-first spec on `lead`. Lock shared types or failing tests first. |
-| Tier 2 (Medium) | A feature in one layer that needs a design choice, new internal types, or code whose callers you have not traced | 3 to 6 | Write a local spec (300 to 600 tokens) on `lead`. |
-| Tier 1 (Small) | One fix or small feature that follows a clear pattern, with every caller known and no new contract | 1 to 2, or more for a mechanical change | None. Read the targets directly. Reproduce bugs and record performance baselines. |
-
-A mechanical change applies one rule everywhere, such as a rename. Before you call its callers known, search for the name in strings, configuration, and documentation as well as in imports.
-
-[`implement.md`](implement.md) decides who writes the code.
+| Tier 3 (Large) | Cross-stack work, new API or DB contract, migration, or several deliverables | 7+ | Contract-first spec on `lead`; lock shared types or failing tests first. |
+| Tier 2 (Medium) | Single-layer feature needing a design choice, new internal types, or untraced callers | 3 to 6 | Local spec (300 to 600 tokens) on `lead`. |
+| Tier 1 (Small) | One fix or small feature following a clear pattern, all callers known, no new contract (includes mechanical renames once strings, config, and docs are searched) | 1 to 2 | None. Read targets directly; reproduce bugs or record perf baselines. |
 
 ## Assess the risk
 
-Read the lines that will change and what depends on them. Record every row that matches.
+Record every risk row the change affects:
 
-| Risk | The change affects |
+| Risk | Affects |
 | --- | --- |
 | `access` | Authentication, authorization, secrets, or another security check |
 | `data` | Money, stored data, deletion, or a migration |
 | `concurrency` | Concurrent work, retries, or state transitions |
-| `contract` | A public API, a schema, or a payload that another component reads |
+| `contract` | Public API, schema, or payload read by another component |
 | `shared-ui` | Design tokens, global styles, or a shared UI component |
 
 ### Record the invariants
 
-For each change that can alter behavior, record at least one invariant. A change to wording that no code reads needs none. Each invariant has these fields:
-
-- `property` says what must remain true.
-- `consequence` says what happens to users or data if the property fails.
-- `source` cites the requirement, the test, or the caller that makes the promise. Use null if you inferred the promise.
-- `assumptions` lists each uncertain condition that you rely on. If `source` is null, list the inference here.
+For each behavior change, record at least one invariant (`property`, `consequence`, `source` citing requirement, test, or caller, or `null` if inferred, and `assumptions` listing uncertain conditions or inferences). Wording that no code reads needs none.
 
 ### Select the review gate
 
-Select the strictest gate that applies:
-
-1. `council` applies when the user requests it or when the change adds a high-risk boundary, such as a new authorization boundary, a data migration, or a breaking change to a public API.
-2. `dual-lens` applies when you recorded any risk, or when the diff has more than 2 files or more than 100 changed lines.
-3. `single-pass` applies to every other diff.
-
-If the prompt or the plan names a stricter gate, use that gate. The recorded gate is a minimum. Review selects the gate again from the actual diff and keeps the stricter one.
+Pick the strictest gate using [gb-review's gate rules](../../gb-review/SKILL.md#3-pick-the-review-gate): `council` for requested or high-risk boundaries (auth, migration, breaking public API), `dual-lens` for any recorded risk or diffs over 2 files or 100 lines, and `single-pass` otherwise. Keep the stricter of the prompt, plan, and actual diff.
 
 ### Identify formal coverage
 
-Consider formal coverage when a failure is costly and involves concurrency, retries, or state transitions. Set `requirement` to one of these values:
+Set `requirement` to `none` unless a failure is costly and involves concurrency, retries, or state transitions. Otherwise set `applicable` (helpful, not required) or `required` (mandated by user, plan, or repo rule), and check `.agents/skills/*/coverage.json`:
 
-- `none` applies to every other task. Do not look for, install, or start a solver.
-- `applicable` means that a formal check could test the property, but the task does not require a proof.
-- `required` means that the user, the plan, or a repository rule requires a proof.
-
-For `applicable` and `required`, search `.agents/skills/*/coverage.json` for a record that covers the property and the changed code. Set `state` to one of these values:
-
-- `not-applicable` goes with the requirement `none`.
-- `covered` means that a record with the status `active` states the property. Its `method` is `model`, `bounded-code`, or `code-proof`. Run its `command` in Verify. That check is then a required check.
-- `gap` means that no such record exists. A draft is a gap. Generated tests are also a gap, because they cover only the inputs that ran.
-
-For a gap, name the property without coverage in your report and suggest that the user run `/setup-formal-verify`. Do not install a solver in this task. If the requirement is `applicable`, continue with behavioral tests. If the requirement is `required`, you can still implement the change and run the other checks. Then report `blocked`, and do not start Review until an active proof check covers the property. The delivery gate still needs a `pass` from that check.
+- `not-applicable` pairs with `none` (do not install or start a solver).
+- `covered` requires an `active` record using `model`, `bounded-code`, or `code-proof`; add its command as a required check in Verify.
+- `gap` means no proof record exists (drafts and generated tests are gaps). Name the gap and suggest `/setup-formal-verify`. For `applicable`, continue with behavioral tests; for `required`, implement and run other checks, then report `blocked` without starting Review.
 
 ## Write the routing record
 
-Keep the record in your local spec. On Tier 1, state it in your notes before the first edit. If a Tier 1 task has no risk, one sentence of prose is enough, and you can leave out formal coverage:
+Keep the record in your local spec (or notes on Tier 1). For a risk-free Tier 1 task, one sentence suffices:
 
 ```text
-Tier 1, lead, no risks, single-pass. An empty list still shows its message, or users see a blank page (tests/list.test.ts).
+Tier 1, lead, no risks, single-pass. Empty list still shows its message, or users see a blank page (tests/list.test.ts).
 ```
 
-For any other task, or when the prompt asks for the record, write these fields:
-
-| Field | Value |
-| --- | --- |
-| `tier` | 1, 2, or 3 |
-| `implementation` | `lead`, `workers`, or `none` when the task stops before any edit |
-| `risks` | The names from the risk table, or an empty list |
-| `reviewGate` | `single-pass`, `dual-lens`, or `council`. Use null for a stopped task with no implementation or a [quick local report](quick.md). |
-| `invariants` | The invariants, or an empty list |
-| `formalCoverage` | An object with `requirement`, `state`, and a one-line `reason` |
-
-If the task depends on a contract that its dependency record marks `blocked`, set `implementation` to `none` and report `blocked`. Do not guess the contract.
-
-This record routes the fictional request "Make the primary button darker":
-
-```json
-{
-	"tier": 1,
-	"implementation": "lead",
-	"risks": ["shared-ui"],
-	"reviewGate": "dual-lens",
-	"invariants": [
-		{
-			"property": "The button label keeps a contrast ratio of at least 4.5:1.",
-			"consequence": "People with low vision cannot read the label on any screen.",
-			"source": null,
-			"assumptions": ["The project follows WCAG 2.2 level AA."]
-		}
-	],
-	"formalCoverage": {
-		"requirement": "none",
-		"state": "not-applicable",
-		"reason": "The change is one color value."
-	}
-}
-```
+Otherwise record: `tier` (`1`, `2`, `3`), `implementation` (`lead`, `workers`, `none`), `risks` (list), `reviewGate` (`single-pass`, `dual-lens`, `council`, or `null` for stopped or [quick](quick.md) runs), `invariants` (list), and `formalCoverage` (`{ requirement, state, reason }`). If a dependency record is `blocked`, set `implementation: "none"` and report `blocked`.
 
 ## Reassess during the edit
 
-Stop editing when you find a caller that you did not know about, a contract change, or a new risk. Update the routing record, and move to a higher tier if the old description no longer matches. Then plan at the new tier before you continue. Another file alone is not a reason to move. Never lower the review gate to match a smaller edit plan.
+Stop editing if you find an unknown caller, a contract change, or a new risk. Update the routing record, move to a higher tier if the description changed, and plan at that tier before continuing. Never lower the review gate.

@@ -11,6 +11,8 @@ Read `git status` and the full diff before you spend time on checks or reviewers
 1. **Scope.** Every modified or untracked file is inside `Write scope`. Move temporary files out of the repository. If the checkout holds unrelated edits that you must keep, work in a separate worktree, because the candidate includes every file that Git does not ignore.
 2. **File size.** Flag any modified file that crosses 1,000 lines (`review-quality.md`).
 3. **Hygiene.** Added lines have no stray debug logs, unused imports, or banned escape hatches (`as any`, `@ts-ignore`, `.skip`, `.only`).
+4. **Shared fakes and fixtures.** When you edit a shared fake, fixture, or test helper, list its consumers and run their tests before you freeze the candidate.
+5. **New UI contrast.** When you add or restyle a UI state, measure text contrast in that state, including mid-animation frames such as shimmers.
 
 If you own only Implement and Verify in a checkout that you share with sibling workers, run your focused checks and report them. The parent runs the rest of this step on the integrated result.
 
@@ -40,7 +42,7 @@ If `requirement` is `required`, report `blocked` until a check that uses a proof
 
 ## 4. Plan the checks
 
-Write the check manifest outside the repository. Give each check one owner and list the resources that it changes or needs alone, such as `database:test`, `browser`, `port:3000`, or `build-output`. List every check that this diff needs in `required` before you run anything, so the gate can report one that is missing. Include these checks:
+Write the check manifest outside the repository. Give each check one owner and list the resources that it changes or needs alone, such as `database:test`, `browser`, `port:3000`, `build-output`, or `host:heavy`. Give heavy suites that compete for host CPU or memory, such as a server suite and a browser E2E suite, the shared `host:heavy` resource so they run one after another. List faster server suites before browser E2E suites. List every check that this diff needs in `required` before you run anything, so the gate can report one that is missing. Include these checks:
 
 - **`verify:integrated`.** The repository's own checks on the integrated result, such as typecheck, lint, unit and integration tests, and build. Always run it, even when every worker check passed. Use quiet flags, or send the log to a file outside the repository. Read only the exit code and the summary on a pass, and the last 30 lines on a failure.
 - **`verify:<name>`.** Any check that you want to run or reuse on its own. Give broad checks to `verifiers` subagents with clear pass and fail criteria.
@@ -65,7 +67,7 @@ Run the check again if its `inputDigest` is null, if you do not know one of thes
 ## 5. Run the checks and the reviews together
 
 1. Run `candidate.mjs lanes <manifest>`. Each lane is a list of checks that share a resource.
-2. Start every lane at once, and run the checks inside a lane one after another. Do not wait for the tests before you start the reviewers. If `review:ui` shares a lane with another check, tell `gb-review` which check must end first.
+2. In Round 1, start every lane at once and run the checks inside a lane one after another. Do not wait for the tests before you start the Round 1 reviewers. If `review:ui` shares a lane with another check, tell `gb-review` which check must end first. After a fix, follow [the fix loop](review.md#2-fix-loop-and-gate), which runs checks to green before starting Round 2 reviewers.
 3. Record the outcome of each check in the manifest: `pass`, `fail`, `stale`, `inconclusive`, or `not-applicable` with a reason. A timeout, a crash, or a missing tool is `inconclusive`, not a pass.
 4. When a check fails, keep the other lanes running and collect their findings. [The fix loop](review.md#2-fix-loop-and-gate) fixes them together, per `fix-root-causes`.
 
@@ -92,8 +94,8 @@ If you cannot confirm one of these facts, report `blocked`.
 
 After all checks and reviews end, run `candidate.mjs gate --committed <manifest>` for a local commit. For uncommitted edits, run `candidate.mjs gate <manifest>`. It computes the candidate again and lists a blocker for each result that is missing, failed, or stale.
 
-Only `pass` satisfies a required check. If the user tells you to skip one, the gate still reports it. Follow the user, and name the skipped check in the report and the PR. Do not change its outcome.
+Only `pass` satisfies a required check. If the user tells you to skip one, the gate still reports it. Follow the user, and name the skipped check in the report and the PR. Do not change its outcome. When the user explicitly waives Round 2 re-review, record `reReviewWaiver` in the manifest ([`candidate.md`](../../gb-review/references/candidate.md#waive-round-2-re-review)) so the gate checks `deliverable` while keeping `ready: false`.
 
 If you do not own Review, the gate reports the reviews as missing. Return `review-pending` with the manifest path when they are the only blockers.
 
-*Done when the gate reports `ready` for the current working tree, or the report names each check that the user told you to skip.*
+*Done when the gate reports `deliverable: true` (`ready: true`, or a valid `reReviewWaiver`) for the current working tree, or the report names each check that the user told you to skip.*

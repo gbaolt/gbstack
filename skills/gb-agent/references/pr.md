@@ -15,7 +15,7 @@ For [early contract publication](teamwork.md#publish-a-contract), commit only th
 
 ## 1. Confirm the commit
 
-1. Require `ready` for the complete change. If the candidate already has a commit, keep it. Otherwise, follow [Local commit](#local-commit) now if you own Commit. If you lack that authority, return the reviewed tree to the owner without publishing.
+1. Require `deliverable: true` (`ready: true`, or a valid `reReviewWaiver`) for the complete change. If the candidate already has a commit, keep it. Otherwise, follow [Local commit](#local-commit) now if you own Commit. If you lack that authority, return the reviewed tree to the owner without publishing.
 2. For a deferred commit, run `candidate.mjs gate --committed <manifest>` on the result. For a commit that passed this gate during Verify, confirm that the head SHA has not moved and the checkout remains clean. Without Node.js, use the [manual gate](verify.md#work-without-nodejs).
 3. If the committed tree differs from the reviewed tree, return to the [fix loop](review.md#2-fix-loop-and-gate). Never publish a different head without confirming its gate.
 4. Stop here unless the user or parent requested a push or PR. Open a PR only after the complete change passes. This rule also applies to drafts.
@@ -38,7 +38,7 @@ Stop after the push unless the request includes a PR.
    - **Why**: one-sentence user goal.
    - **What changed**: concise bullet list of concrete changes.
    - **Verification**: exact commands run and observed results. List each check that was skipped, with its reason. If the user told you to skip a required check, say so. Never report it as a pass.
-   - **Review**: the verdict of each reviewer. For `council`, add the `## Council review` table.
+   - **Review**: the verdict of each reviewer. For `council`, add the `## Council review` table. When the user waived Round 2 re-review, list the Round 1 verdicts, how each blocking finding was fixed and proven, that re-review was waived at the user's request, and `unreviewedFiles` from the gate output.
 3. Link the PR if a PR-linking tool is available, and record the PR URL for the report.
 4. Never merge or enable auto-merge. The user decides merges, or the orchestrator does when one launched you.
 

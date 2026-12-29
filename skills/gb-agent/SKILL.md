@@ -61,7 +61,7 @@ Read each phase's reference right before running it:
 5. Review the same candidate while Verify runs -> [`references/review.md`](references/review.md)
 6. For a requested commit, push, or PR, follow [the delivery instructions](references/pr.md) through the requested stopping point. For uncommitted work, report the gated result without entering step 6.
 
-Read `verify.md` and `review.md` together, because Verify and Review run at the same time. Start step 6 only after the delivery gate in `verify.md` reports `ready`. If you do not own Review, stop after Verify and return `review-pending`.
+Read `verify.md` and `review.md` together, because Verify and Review run at the same time. Start step 6 only after the delivery gate in `verify.md` reports `deliverable: true` (`ready: true`, or a valid user `reReviewWaiver`). If you do not own Review, stop after Verify and return `review-pending`.
 
 ### 3. Coordinate with siblings
 

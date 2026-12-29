@@ -17,15 +17,18 @@ Run this step at the same time as the checks in [`verify.md`](verify.md), on the
 ## 2. Fix loop and gate
 
 1. Wait for every running check and review to end. An edit while one still runs makes its result stale.
-2. Combine the findings and the check failures. Merge duplicates, and plan all the fixes before the first edit.
-3. Fix every blocking finding (apply 1 to 2 file fixes directly in the lead; spawn a fresh subagent only for broad reworks).
-4. Check the diff and repeat [candidate preparation](verify.md#2-freeze-the-candidate), including the local commit when applicable. Then [match formal coverage](verify.md#3-match-formal-coverage) again. Update `required`. Every earlier result is now stale, except for a check whose `inputs` still match and a review that you carry forward as item 6 describes.
-5. Run the stale checks again. Also run a formal check again if the fix changes code that its covered files call. Always run `verify:integrated` again.
-6. Run `gb-review` again at the same time. On Round 2, pass `Review range: <round 1 tree> <new tree>` and the round 1 findings, so reviewers check only the fix. Then choose the reviewers:
-   - If the fix stays inside the files of the original findings, also pass `Re-review lens: <blocking lens>`. Carry the other lens forward with [`carry`](../../gb-review/references/candidate.md#carry-a-review-forward).
-   - If the fix changes any other file, run every lens of the gate.
-   - If the fix adds a risk, a contract change, or a caller that round 1 did not cover, select the gate again and review the full diff.
-7. **Cap: 2 fix rounds.** Stop and report `blocked` with exact findings if blockers remain.
-8. When all results are in, run the [delivery gate](verify.md#6-run-the-delivery-gate). When it reports `ready`, continue with [`pr.md`](pr.md) only for a requested commit, push, or PR that you own. Then send the final report per `SKILL.md` step 4.
+2. Write a fix ledger outside the repository before you edit. Add one row for every blocking finding, every non-blocking finding, and every check failure. Record the root cause, the disposition (`fix now`, `reject` with evidence, or `defer` with a reason), the planned files, the affected consumers, and the proof. Never defer a blocking finding.
+3. Fix all `fix now` rows in one batch (apply 1 to 2 file fixes directly on the lead; spawn a fresh subagent only for broad reworks). Search for the same defect elsewhere in the diff. For each edited shared file, including fixtures and fakes, list its consumers and run their tests.
+4. Prove each fixed row. Rerun the failed check, or reproduce the finding and confirm that the defect is gone. For a UI finding, repeat the reviewer's measurement in the same state.
+5. Check the diff and repeat [candidate preparation](verify.md#2-freeze-the-candidate), including the local commit when applicable. Then [match formal coverage](verify.md#3-match-formal-coverage) again and update `required`. Every earlier result is now stale, except for a check whose `inputs` still match and a review that you carry forward as item 7 describes.
+6. Run every stale check, including full `verify:integrated` and any affected formal check, before you start a Round 2 reviewer. Give heavy suites the shared `host:heavy` resource so server tests fail fast before browser E2E runs. If any check fails, add a row to the ledger and return to item 3 without spending a review round.
+7. Once every required check passes on the frozen tree, run `gb-review` on that green tree unless the user explicitly waived re-review for this run (for example, "one review pass" or "no re-review"). Never suggest or infer a waiver.
+   - **When the user explicitly waived re-review**: stop and ask once if the fix raises the review gate or adds a risk or contract that Round 1 did not cover. Otherwise keep Round 1 outcomes unchanged, record `reReviewWaiver` (`reviewedTree`, the user's exact `request`, and `fixLedgerPath`) in the manifest, and skip Round 2. Keep auto-merge off.
+   - **Otherwise (default)**: pass `Review range: <last reviewed tree> <new tree>`, the fix ledger, and the earlier findings:
+     - If the fix stays inside the files of the original blocking findings, pass `Re-review lens: <blocking lens>` and carry passing lenses forward with [`carry`](../../gb-review/references/candidate.md#carry-a-review-forward).
+     - If the fix changes other files but adds no new risk, contract change, or uncovered caller, size the code re-review from the fix range using [the gate rules](../../gb-review/SKILL.md#3-pick-the-review-gate). A small, risk-free fix range uses one `single-pass` combined reviewer. Any other fix range uses `dual-lens`. Run `review:ui` whenever UI blocked or a reviewed surface changed.
+     - If the fix adds a new risk, a contract change, or a caller that Round 1 did not cover, select the gate again and review the full diff.
+8. **Cap: 2 review rounds.** Do not edit the tree for deferred non-blocking notes after Round 2 passes. Report them as follow-ups. Stop and report `blocked` with exact findings if blockers remain after Round 2.
+9. When all results are in, run the [delivery gate](verify.md#6-run-the-delivery-gate). When `deliverable` is `true` (`ready`, or `reReviewWaiver` covers every remaining review entry), continue with [`pr.md`](pr.md) only for a requested commit, push, or PR that you own. Then send the final report per `SKILL.md` step 4.
 
 A PR that is already open follows the same loop. Do not push a fix until the gate passes for it. The `head` SHA in your report must be the commit whose tree passed `candidate.mjs gate --committed`, because [`merge.md`](merge.md) compares the PR with that SHA.

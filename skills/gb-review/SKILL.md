@@ -65,7 +65,7 @@ Start the code reviewers and the UI reviewer from step 5 at the same time. If th
 - **`dual-lens`**: strictly two parallel reviewers on `code-review`, one per lens (never spawn two reviewers on the same lens):
   - **`lens: correctness`**: [`references/review-correctness.md`](references/review-correctness.md) (bugs, security, breaking changes, devex regressions).
   - **`lens: quality`**: [`references/review-quality.md`](references/review-quality.md) and `../engineering-principles/SKILL.md` (structure and maintainability).
-- **Round 2 targeted re-review**: when the caller passes `Re-review lens: correctness` or `quality` after a focused fix inside the original finding files, run only that one blocking lens.
+- **Round 2 re-review**: when the caller passes `Re-review lens: correctness` or `quality` for a fix inside the original finding files, run only that one blocking lens. When the caller passes a `Review range` without a `Re-review lens`, apply the step 3 gate rules to the fix range: run one `single-pass` combined reviewer for a small, risk-free fix range, or `dual-lens` otherwise.
 
 ### 5. Run the UI reviewer when the change crosses the UI bar
 

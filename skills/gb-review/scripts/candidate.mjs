@@ -138,6 +138,12 @@ function readManifest(file) {
       seen.add(label);
     });
   }
+  if (manifest?.reReviewWaiver !== undefined) {
+    const { reviewedTree, request, fixLedgerPath } = manifest.reReviewWaiver ?? {};
+    if (!isText(reviewedTree) || !isText(request) || !isText(fixLedgerPath)) {
+      issues.push("reReviewWaiver needs reviewedTree, request, and fixLedgerPath");
+    }
+  }
   if (issues.length > 0) throw new Error(`the manifest is invalid: ${issues.join("; ")}`);
   return manifest;
 }
@@ -224,11 +230,42 @@ function resultBlocker(root, candidate, entry) {
   return formalBlocker ?? freshnessBlocker(root, candidate, entry);
 }
 
-function gate(root, { reviewGate, formalCoverage, required: planned, checks }, { committed }) {
+function canWaiveReview(root, candidate, waiver, entry) {
+  if (!waiver?.valid || !entry.checkId.startsWith("review:")) return false;
+  if (entry.outcome !== "pass" && entry.outcome !== "fail") return false;
+  if (entry.outcome === "fail" && waiver.reviewedTree === candidate.tree) return false;
+  if (!isText(entry.evidencePath) || !isFile(path.resolve(root, entry.evidencePath))) return false;
+  return entry.inputDigest === waiver.reviewedDigest;
+}
+
+function gate(root, { reviewGate, formalCoverage, required: planned, checks, reReviewWaiver }, { committed }) {
   const candidate = freeze(root);
   const blockers = [];
+  const waived = [];
   const block = (checkId, reason) => blockers.push({ checkId, reason });
   const required = new Set([INTEGRATED_CHECK, ...REVIEWS_BY_GATE[reviewGate], ...planned]);
+
+  let waiver = null;
+  if (reReviewWaiver) {
+    let valid = true;
+    let unreviewedFiles = [];
+    if (!isFile(path.resolve(root, reReviewWaiver.fixLedgerPath))) {
+      block("reReviewWaiver", "fixLedgerPath cannot be read");
+      valid = false;
+    }
+    try {
+      unreviewedFiles = changedFiles(root, reReviewWaiver.reviewedTree, candidate.tree);
+    } catch {
+      block("reReviewWaiver", "reviewedTree cannot be read");
+      valid = false;
+    }
+    waiver = {
+      valid,
+      reviewedTree: reReviewWaiver.reviewedTree,
+      reviewedDigest: treeDigest(reReviewWaiver.reviewedTree),
+      unreviewedFiles,
+    };
+  }
 
   for (const checkId of new Set([...required, UI_REVIEW])) {
     if (!checks.some((entry) => entry.checkId === checkId)) block(checkId, "no entry");
@@ -247,13 +284,28 @@ function gate(root, { reviewGate, formalCoverage, required: planned, checks }, {
     const excluded = entry.outcome === "not-applicable" && isText(entry.reason);
     if (excluded && !required.has(entry.checkId)) continue;
     const reason = resultBlocker(root, candidate, entry);
-    if (reason) block(entry.checkId, reason);
+    if (!reason) continue;
+    if (canWaiveReview(root, candidate, waiver, entry)) {
+      waived.push({
+        checkId: entry.checkId,
+        reason: `${entry.outcome} on reviewedTree; re-review waived by user`,
+      });
+      continue;
+    }
+    block(entry.checkId, reason);
   }
 
   if (committed && git(["rev-parse", "HEAD^{tree}"], { cwd: root }).trim() !== candidate.tree) {
     block("commit", "the committed tree differs from the candidate");
   }
-  return { ready: blockers.length === 0, ...candidate, blockers };
+  const deliverable = blockers.length === 0;
+  const ready = deliverable && waived.length === 0;
+  const result = { ready, deliverable, ...candidate, blockers };
+  if (waiver) {
+    result.waived = waived;
+    result.unreviewedFiles = waiver.unreviewedFiles;
+  }
+  return result;
 }
 
 function run([command, ...args]) {
@@ -272,7 +324,7 @@ function run([command, ...args]) {
 try {
   const result = run(process.argv.slice(2));
   console.log(JSON.stringify(result));
-  if (result.ready === false) process.exitCode = 1;
+  if (result.deliverable === false) process.exitCode = 1;
 } catch (error) {
   console.error(error.message);
   process.exitCode = 2;

@@ -8,10 +8,10 @@
 | --- | --- |
 | `candidate.mjs freeze` | The candidate as `revision`, `tree`, and `inputDigest` |
 | `candidate.mjs lanes <manifest>` | A list of lanes. Each lane lists the `checkId` values that must run one after another. Different lanes can run at the same time. Only checks with a null `outcome` appear. |
-| `candidate.mjs gate <manifest>` | `ready`, the current candidate, and `blockers`. Each blocker has a `checkId` and a `reason`. |
+| `candidate.mjs gate <manifest>` | `ready`, `deliverable`, the current candidate, and `blockers`. Each blocker has a `checkId` and a `reason`. With `reReviewWaiver`, also returns `waived` and `unreviewedFiles`. |
 | `candidate.mjs gate --committed <manifest>` | The same report, with a blocker if the tree of `HEAD` differs from the candidate |
 
-Exit code 0 means that the command succeeded, and for `gate`, that the candidate is ready. Exit code 1 means that `gate` found a blocker. Exit code 2 means that the input is invalid or a command failed.
+Exit code 0 means that the command succeeded, and for `gate`, that `deliverable` is `true` (`ready` is `true`, or valid `reReviewWaiver` covers every remaining review blocker). Exit code 1 means that `gate` found a blocker. Exit code 2 means that the input is invalid or a command failed.
 
 ## Candidate
 
@@ -108,6 +108,22 @@ A second review round can keep the result of a reviewer that found no blocker. L
 ```
 
 The gate lists every file that changed between that tree and the candidate. If `files` does not name one of them, the review is stale. For a code lens, `files` can name only the files of the original findings. For `review:ui`, it can also name files that no reviewed screen renders. No other check can use `carry`.
+
+When a Round 2 fix range qualifies for one `single-pass` combined code reviewer under a `dual-lens` gate, record that combined report as `evidencePath` on both `review:correctness` and `review:quality` for the new candidate tree.
+
+### Waive Round 2 re-review
+
+Add `reReviewWaiver` to the manifest only when the user explicitly requests one review pass or no re-review:
+
+```json
+"reReviewWaiver": {
+	"reviewedTree": "<Round 1 tree>",
+	"request": "<user's exact words>",
+	"fixLedgerPath": "<path to fix ledger outside the repo>"
+}
+```
+
+Keep Round 1 review outcomes and digests unchanged. Leave a Round 1 `BLOCK` as `fail`, and never misuse `carry` to hide it. When `fixLedgerPath` exists and `reviewedTree` is readable, the gate waives a `review:*` entry whose `outcome` is `pass` or `fail`, whose `evidencePath` exists, and whose `inputDigest` matches `reviewedTree` (a `fail` is waived only after the tree changes). The gate returns `ready: false`, `deliverable: true`, `waived`, and `unreviewedFiles` computed from Git. It still blocks on missing or `inconclusive` reviews, failed or stale checks, and commit mismatches.
 
 ## Record a formal result
 

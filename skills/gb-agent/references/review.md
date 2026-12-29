@@ -1,6 +1,6 @@
 # Step 5: Review
 
-Run this step at the same time as the checks in [`verify.md`](verify.md), on the same frozen candidate.
+Run this step at the same time as the checks in [`verify.md`](verify.md), on the same frozen candidate. Run one review cycle per deliverable PR or branch, not once per intermediate task commit. Use tests between internal commits on the same branch.
 
 ## 1. Select the gate and run gb-review
 

@@ -58,6 +58,15 @@ function detectInvocation(payload) {
     return "gb-agent";
   }
 
+  const isGbReview =
+    /(^|:)gb-review$/i.test(skillName) ||
+    /(?:^|[\s"'`(])(?:\/|\$)(?:gbstack:)?gb-review(?=$|[\s"'`.,:;!?)])/i.test(
+      promptText
+    );
+  if (isGbReview) {
+    return "gb-review";
+  }
+
   return null;
 }
 
@@ -172,6 +181,14 @@ const CONTEXT_BY_MODE = {
     "Read skills/engineering-principles/SKILL.md first, and read skills/gb-agent/references/unslop.md only if gbstack writing rules are not already loaded.",
     "Follow skills/orchestrate/SKILL.md for this thread, stay read-only in the repository, and never self-approve code or UI reviews.",
     "</gb-agent-context>",
+  ].join("\n"),
+  "gb-review": [
+    "<gb-review-context>",
+    "gb-review hook active.",
+    "Assign strictly one model per reviewer slot (prioritize non-author providers; never spawn two reviewers on the same lens).",
+    "Run one review cycle per deliverable PR or branch, not once per intermediate commit.",
+    "Never edit the checkout while any check or review is still running, and run Round 2 reviewers only after all checks pass on the fixed tree.",
+    "</gb-review-context>",
   ].join("\n"),
 };
 

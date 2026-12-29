@@ -64,3 +64,5 @@ When executing a plan with no gbstack header (hand-written or native Plan Mode),
 - Sections that already lock file-by-file edits, types, and verify commands count as `detailed`. Skip re-planning and execute directly with `Sub-delegation: off`. First confirm that the cited files and types still match the code. If they do not match, correct only the affected steps and report the difference.
 
 When asked to start a `multi-pr` plan inside solo `/gb-agent` without naming a PR, tell the user that `/orchestrate <plan-path>` launches the waves in parallel, or ask which PR to build sequentially in the current thread.
+
+When a `multi-pr` plan collapses onto one lead and one branch, run tests between intermediate task commits and run one integrated review cycle at the end of the branch. Do not run a full review cycle per internal task commit.

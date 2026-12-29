@@ -27,7 +27,17 @@ Record the base commit, the `head` SHA, the `tree`, the review range, and the li
 
 ### 2. Resolve the reviewer models
 
-Follow [gb-agent's role rules](../gb-agent/SKILL.md#1-resolve-roles-when-needed) for each required reviewer. Resolve `ui-review` only when step 5 requires it. If a required model is unavailable, return `needs-decision` instead of switching models.
+Follow [gb-agent's role rules](../gb-agent/SKILL.md#1-resolve-roles-when-needed) for each required reviewer. Resolve `ui-review` only when step 5 requires it.
+
+Assign strictly one model to each reviewer slot: one for `single-pass`, one for `lens: correctness` and one for `lens: quality` under `dual-lens`, and one for `ui-review` when required. Never spawn extra reviewers for the same lens or role just because a role lists multiple models.
+
+When `code-review` or `ui-review` lists multiple candidate models, pick one available model per required reviewer slot:
+
+- Prioritize models from providers other than the author of the code under review.
+- Under `dual-lens`, prefer two different non-author providers across `correctness` and `quality` when available. If only one candidate model is configured or available, run both lenses on that model.
+- Only `council` fans out across three providers.
+
+If no configured model for a required role is available, return `needs-decision` instead of switching to an unlisted model.
 
 If your harness can't spawn subagents, as with a Claude Code subagent, stop here and return `review-pending`. No independent reviewer can run from here.
 
@@ -51,11 +61,11 @@ Pick the transport per gb-agent's [spawn section](../gb-agent/SKILL.md#spawn-gb-
 
 Start the code reviewers and the UI reviewer from step 5 at the same time. If the caller says that the UI reviewer shares a resource with a running check, start the UI reviewer after that check ends, and do not hold back the code reviewers. Run the reviewers that the gate calls for:
 
-- **`single-pass`**: one reviewer on `code-review` with no lens specified, reading both [`references/review-correctness.md`](references/review-correctness.md) and [`references/review-quality.md`](references/review-quality.md) plus `../engineering-principles/SKILL.md`.
-- **`dual-lens`**: two parallel reviewers on `code-review`:
+- **`single-pass`**: strictly one reviewer on `code-review` with no lens specified, reading both [`references/review-correctness.md`](references/review-correctness.md) and [`references/review-quality.md`](references/review-quality.md) plus `../engineering-principles/SKILL.md`.
+- **`dual-lens`**: strictly two parallel reviewers on `code-review`, one per lens (never spawn two reviewers on the same lens):
   - **`lens: correctness`**: [`references/review-correctness.md`](references/review-correctness.md) (bugs, security, breaking changes, devex regressions).
   - **`lens: quality`**: [`references/review-quality.md`](references/review-quality.md) and `../engineering-principles/SKILL.md` (structure and maintainability).
-- **Round 2 targeted re-review**: when the caller passes `Re-review lens: correctness` or `quality` after a focused fix inside the original finding files, run only that blocking lens.
+- **Round 2 targeted re-review**: when the caller passes `Re-review lens: correctness` or `quality` after a focused fix inside the original finding files, run only that one blocking lens.
 
 ### 5. Run the UI reviewer when the change crosses the UI bar
 

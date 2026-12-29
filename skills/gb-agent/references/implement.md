@@ -1,10 +1,10 @@
 # Step 3: Implement
 
 1. **Shape, then subtract.** Lock data shapes (`data-shape-first`) and delete dead code in scope (`smallest-change`) before adding logic.
-2. **Choose who implements.** Keep cohesive work with one lead at any tier. File count alone is not a reason to delegate. Never delegate Tier 1 or `Sub-delegation: off` tasks. Otherwise, delegate in these two cases:
-	- Two or more slices have disjoint write scopes and locked contracts, so their edits can run at the same time.
-	- A specialist role adds expertise that the slice needs. Examples are `frontend`, `backend`, `bug-fix`, and `perf-issue`.
-3. **Keep judgment on frontier models.** Follow the frontier list in [`plan.md`](plan.md#4-check-repository-guardrails-before-tagging-worker). Give a worker only a slice that follows an existing pattern and that lint or tests can check.
+2. **Choose who implements.** Keep cohesive work on the lead at any tier. File count alone does not justify delegation. Never delegate a Tier 1 task or a task with `Sub-delegation: off`. Do not delegate a small slice when its files are already in context, or when the brief rivals the edit. Delegate to `frontend`, `backend`, `implementer`, `bug-fix`, or `perf-issue` only when the slice justifies a cold start:
+	- Two or more substantial slices have disjoint write scopes and locked contracts, so they can run in parallel.
+	- One heavy slice has multi-file work or repeated test loops, so a worker protects the lead context.
+3. **Keep design judgment on frontier models.** Follow the frontier list in [`plan.md`](plan.md#4-check-repository-guardrails-before-tagging-worker). After the lead locks the contract and spec, you may delegate a substantial slice when lint and tests verify it.
 4. **Brief each worker.** Copy the fields of an approved detailed plan into the brief instead of planning again. Use [`worker.md`](worker.md) for `frontend`, `backend`, and `implementer`, and the autonomous brief for `bug-fix` and `perf-issue`. Add these fields to every brief:
 	- `Invariants` holds the entries from the [routing record](triage.md#write-the-routing-record) that the slice can break.
 	- `Verify commands` holds the focused checks that the worker owns, in the form that [`plan.md`](plan.md#3-plan-the-checks) defines. That section also lists the checks that stay with you.

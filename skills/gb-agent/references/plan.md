@@ -36,7 +36,7 @@ Inspect the repo's lint config, `AGENTS.md`, `DESIGN.md`, and `.agents/skills/` 
 - **`Repo guardrails: enforced`**: structural, style, and component-size rules are enforced by lint or scripts. Pattern-following slices, mechanical setup, and plumbing backed by lint and tests may run as `worker`.
 - **`Repo guardrails: prose-only`**: repo conventions live only in prose docs with no automated checks. Default UI and architectural slices to `frontier`, and note which missing lint rule would unlock `worker` runs later.
 
-Always keep novel UI, first-of-kind reference screens, new public contracts, auth or security boundaries, and complex concurrency on `frontier`.
+Always design novel UI, first-of-kind reference screens, new public contracts, auth or security boundaries, and complex concurrency on `frontier`. Keep auth boundaries and complex concurrency on `frontier` through implementation. After `frontier` locks a contract or UI spec, a substantial slice may use `frontend` or `backend` when lint and tests verify it.
 
 ## 5. Plan header and required sections
 
